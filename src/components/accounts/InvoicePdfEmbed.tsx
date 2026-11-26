@@ -1,71 +1,51 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { Eye, ExternalLink } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Download, Eye, ExternalLink } from 'lucide-react';
 import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { DashboardDrawer } from '@/components/dashboard/DashboardDrawer';
+import { accountsPdfFileUrl } from '@/lib/accounts-document-filename';
 
 type Props = {
   pdfUrl: string;
+  downloadName?: string;
   title?: string;
   className?: string;
 };
 
-/** PDF viewer in a pop-out sidebar — fetches with credentials (iframes are blocked by X-Frame-Options). */
-export function InvoicePdfEmbed({ pdfUrl, title = 'Invoice PDF', className = '' }: Props) {
+function attachmentHref(url: string): string {
+  const qIndex = url.indexOf('?');
+  if (qIndex < 0) return url;
+  const params = new URLSearchParams(url.slice(qIndex + 1));
+  params.delete('disposition');
+  const qs = params.toString();
+  return qs ? `${url.slice(0, qIndex)}?${qs}` : url.slice(0, qIndex);
+}
+
+/** PDF viewer in a pop-out sidebar. Named same-origin PDF URLs can be framed. */
+export function InvoicePdfEmbed({
+  pdfUrl,
+  downloadName,
+  title = 'Invoice PDF',
+  className = '',
+}: Props) {
   const [open, setOpen] = useState(false);
-  const [blobUrl, setBlobUrl] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const objectUrlRef = useRef<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (!open) return;
-
-    const controller = new AbortController();
-    setLoading(true);
-    setError(null);
-    setBlobUrl(null);
-
-    fetch(pdfUrl, { credentials: 'include', signal: controller.signal })
-      .then(async (res) => {
-        if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
-          throw new Error(
-            typeof data.error === 'string' ? data.error : `Failed to load PDF (${res.status})`,
-          );
-        }
-        return res.blob();
-      })
-      .then((blob) => {
-        if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
-        const url = URL.createObjectURL(blob);
-        objectUrlRef.current = url;
-        setBlobUrl(url);
-      })
-      .catch((err) => {
-        if (!controller.signal.aborted) {
-          setError(err instanceof Error ? err.message : 'Failed to load PDF');
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-
-    return () => {
-      controller.abort();
-      if (objectUrlRef.current) {
-        URL.revokeObjectURL(objectUrlRef.current);
-        objectUrlRef.current = null;
-      }
-    };
-  }, [open, pdfUrl]);
+  const framedUrl = useMemo(
+    () => (downloadName ? accountsPdfFileUrl(pdfUrl, downloadName) : pdfUrl),
+    [pdfUrl, downloadName],
+  );
+  const downloadHref = useMemo(() => attachmentHref(framedUrl), [framedUrl]);
 
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setLoading(true);
+          setOpen(true);
+        }}
         className={`inline-flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 transition-colors hover:bg-neutral-50 ${className}`.trim()}
       >
         <Eye className="h-4 w-4" />
@@ -81,9 +61,19 @@ export function InvoicePdfEmbed({ pdfUrl, title = 'Invoice PDF', className = '' 
         width="xl"
         padded={false}
         headerAside={
-          blobUrl ? (
+          <span className="inline-flex items-center gap-1">
+            {downloadName ? (
+              <a
+                href={downloadHref}
+                download={downloadName}
+                className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-primary-800 hover:bg-primary-50"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Download
+              </a>
+            ) : null}
             <a
-              href={blobUrl}
+              href={framedUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-primary-800 hover:bg-primary-50"
@@ -91,20 +81,16 @@ export function InvoicePdfEmbed({ pdfUrl, title = 'Invoice PDF', className = '' 
               <ExternalLink className="h-3.5 w-3.5" />
               Open in new tab
             </a>
-          ) : null
+          </span>
         }
       >
         <div className="relative flex min-h-0 flex-1 flex-col bg-[#525659]">
-          {loading ? <PlatformContentLoader /> : null}
-          {error ? (
-            <div className="absolute inset-0 flex items-center justify-center bg-white p-4 text-center text-sm text-amber-800">
-              {error}
-            </div>
-          ) : null}
-          {blobUrl && !loading ? (
+          {open && loading ? <PlatformContentLoader /> : null}
+          {open ? (
             <iframe
-              src={`${blobUrl}#navpanes=0&view=FitH`}
+              src={`${framedUrl}#navpanes=0&view=FitH`}
               title={title}
+              onLoad={() => setLoading(false)}
               className="block h-full min-h-0 w-full flex-1 border-0 bg-neutral-800"
             />
           ) : null}

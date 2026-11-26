@@ -18,6 +18,11 @@ import {
  InvoicePaymentAccountSelect,
 } from '@/components/accounts/InvoiceBankPanel';
 import { InvoicePdfEmbed } from '@/components/accounts/InvoicePdfEmbed';
+import {
+  accountsCreditNotePdfFilename,
+  accountsInvoicePdfFilename,
+  accountsPdfFileUrl,
+} from '@/lib/accounts-document-filename';
 import type { PaymentAccountRow } from '@/lib/payment-accounts';
 import useEntityConfig, { useDisplayMoney } from '@/hooks/useEntityConfig';
 import { EntityContextBanner } from '@/components/EntityContextBanner';
@@ -360,6 +365,13 @@ export default function AccountsInvoiceDetailPage() {
  );
  }
 
+ const invoicePdfName = accountsInvoicePdfFilename(data.invoiceNumber, data.clientName);
+ const invoicePdfDownload = accountsPdfFileUrl(
+ `/api/accounts/invoices/${id}/pdf`,
+ invoicePdfName,
+ );
+ const invoicePdfInline = `${invoicePdfDownload}?disposition=inline`;
+
  return (
  <DashboardPage>
  <div className="print:hidden mb-6 space-y-4">
@@ -423,24 +435,25 @@ export default function AccountsInvoiceDetailPage() {
  </button>
  ) : null}
  <InvoicePdfEmbed
- pdfUrl={`/api/accounts/invoices/${id}/pdf?disposition=inline`}
+ pdfUrl={invoicePdfInline}
+ downloadName={invoicePdfName}
  title={`Invoice #${data.invoiceNumber} PDF`}
  />
  <a
- href={`/api/accounts/invoices/${id}/pdf`}
- download
+ href={invoicePdfDownload}
+ download={invoicePdfName}
  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-300 bg-white text-sm font-medium text-neutral-800 hover:bg-neutral-50 transition-colors"
  >
  <Download className="w-4 h-4" />
  Download
  </a>
  <a
- href={`/api/accounts/invoices/${id}/pdf?disposition=inline`}
+ href={invoicePdfInline}
  target="_blank"
  rel="noopener noreferrer"
  onClick={(e) => {
  e.preventDefault();
- const w = window.open(`/api/accounts/invoices/${id}/pdf?disposition=inline`, '_blank');
+ const w = window.open(invoicePdfInline, '_blank');
  w?.addEventListener('load', () => w.print());
  }}
  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-300 bg-white text-sm font-medium text-neutral-800 hover:bg-neutral-50 transition-colors"
@@ -839,7 +852,7 @@ export default function AccountsInvoiceDetailPage() {
  CN #{cn.creditNoteNumber} · {cn.issueDate} · {displayMoney(cn.totalIncVat, data.currency)}
  </span>
  <a
- href={`/api/accounts/credit-notes/${cn.id}/pdf?disposition=inline`}
+ href={`${accountsPdfFileUrl(`/api/accounts/credit-notes/${cn.id}/pdf`, accountsCreditNotePdfFilename(cn.creditNoteNumber, data.clientName))}?disposition=inline`}
  target="_blank"
  rel="noopener noreferrer"
  className="text-primary-800 font-medium text-xs hover:underline"
@@ -847,8 +860,11 @@ export default function AccountsInvoiceDetailPage() {
  Preview PDF
  </a>
  <a
- href={`/api/accounts/credit-notes/${cn.id}/pdf`}
- download
+ href={accountsPdfFileUrl(
+ `/api/accounts/credit-notes/${cn.id}/pdf`,
+ accountsCreditNotePdfFilename(cn.creditNoteNumber, data.clientName),
+ )}
+ download={accountsCreditNotePdfFilename(cn.creditNoteNumber, data.clientName)}
  className="text-primary-800 font-medium text-xs hover:underline"
  >
  Download

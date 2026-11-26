@@ -14,6 +14,7 @@ import {
 } from '@/lib/payment-accounts';
 import { postInvoiceToGl } from '@/lib/accounting/post-documents';
 import { parseInvoiceLineInput } from '@/lib/accounts-invoice-line-draft';
+import { allocateNextAccountsInvoiceNumber } from '@/lib/accounts-invoice-number';
 
 export const dynamic = 'force-dynamic';
 
@@ -165,7 +166,7 @@ export async function GET(request: NextRequest) {
   });
 }
 
-/** Create invoice; uses global sequential invoiceNumber across all clients. */
+/** Create invoice; one sequential invoiceNumber per organisation, across all clients. */
 export async function POST(request: NextRequest) {
   return withAccountsTenant(request, async (ctx) => {
     const access = await getAccountsAccess(ctx.staff.id, ctx.staff.role);
@@ -314,13 +315,8 @@ export async function POST(request: NextRequest) {
       }
 
       const currency = (currencyOverride ?? client.currency ?? 'KES').trim() || 'KES';
-      // Global monotonic numbering (all clients share one sequence).
-      // Advisory lock avoids race on aggregate(max)+1 under concurrent creates.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(424242);`;
-      const maxInvoiceNumber = await tx.accountsInvoice.aggregate({
-        _max: { invoiceNumber: true },
-      });
-      const invoiceNumber = (maxInvoiceNumber._max.invoiceNumber ?? 0) + 1;
+      // Org-wide monotonic numbering (all clients share one sequence).
+      const invoiceNumber = await allocateNextAccountsInvoiceNumber(tx, ctx.organizationId);
 
       const paymentAccountId = await resolvePaymentAccountId(tx, {
         organizationId: ctx.organizationId,

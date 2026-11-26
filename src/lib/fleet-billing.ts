@@ -1,14 +1,7 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaClient } from '@prisma/client';
 import { estimateTripFreightExVatKes } from '@/lib/fleet-settlement';
-
-async function nextInvoiceNumber(tx: Prisma.TransactionClient): Promise<number> {
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(424242);`;
-  const maxInvoiceNumber = await tx.accountsInvoice.aggregate({
-    _max: { invoiceNumber: true },
-  });
-  return (maxInvoiceNumber._max.invoiceNumber ?? 0) + 1;
-}
+import { allocateNextAccountsInvoiceNumber } from '@/lib/accounts-invoice-number';
 
 async function resolveDefaultPaymentAccountId(tx: Prisma.TransactionClient): Promise<string | null> {
   const account = await tx.accountsPaymentAccount.findFirst({
@@ -120,7 +113,7 @@ export async function createFleetClientInvoice(
       select: { legacyKind: true },
     });
 
-    const invoiceNumber = await nextInvoiceNumber(tx);
+    const invoiceNumber = await allocateNextAccountsInvoiceNumber(tx, input.organizationId);
     const invoice = await tx.accountsInvoice.create({
       data: {
         organizationId: input.organizationId,

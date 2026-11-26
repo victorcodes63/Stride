@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Eye, ExternalLink } from 'lucide-react';
+import { Download, Eye, ExternalLink } from 'lucide-react';
 import type { InvoiceLineDraft } from '@/lib/accounts-invoice-line-draft';
 import { invoiceLineDraftsToPayload } from '@/lib/accounts-invoice-line-draft';
 import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { DashboardDrawer } from '@/components/dashboard/DashboardDrawer';
+import { accountsPreviewPdfFilename } from '@/lib/accounts-document-filename';
 
 export type AccountsDocumentPreviewKind = 'invoice' | 'credit_note';
 
@@ -99,7 +100,13 @@ export function InvoiceDraftPdfPreview({ draft, className = '' }: Props) {
         })
         .then((blob) => {
           if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
-          const url = URL.createObjectURL(blob);
+          const filename = accountsPreviewPdfFilename(
+            kind,
+            draft.clientName,
+            draft.previewInvoiceNumber,
+          );
+          const file = new File([blob], filename, { type: 'application/pdf' });
+          const url = URL.createObjectURL(file);
           objectUrlRef.current = url;
           setPdfUrl(url);
         })
@@ -129,6 +136,9 @@ export function InvoiceDraftPdfPreview({ draft, className = '' }: Props) {
   const description = isCredit
     ? 'Matches the generated credit note — updates as you edit.'
     : 'Matches the generated invoice — updates as you edit.';
+  const downloadName = draft
+    ? accountsPreviewPdfFilename(kind, draft.clientName, draft.previewInvoiceNumber)
+    : undefined;
 
   return (
     <>
@@ -151,15 +161,27 @@ export function InvoiceDraftPdfPreview({ draft, className = '' }: Props) {
         padded={false}
         headerAside={
           pdfUrl ? (
-            <a
-              href={pdfUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-primary-800 hover:bg-primary-50"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              Open in new tab
-            </a>
+            <span className="inline-flex items-center gap-1">
+              {downloadName ? (
+                <a
+                  href={pdfUrl}
+                  download={downloadName}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-primary-800 hover:bg-primary-50"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Download
+                </a>
+              ) : null}
+              <a
+                href={pdfUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-primary-800 hover:bg-primary-50"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                Open in new tab
+              </a>
+            </span>
           ) : null
         }
       >

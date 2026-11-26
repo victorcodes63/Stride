@@ -5,6 +5,7 @@ import { reportApiError } from '@/lib/monitoring';
 import { syncLinkedBillingClients } from '@/lib/sync-accounts-clients';
 import type { AccountsClientType } from '@prisma/client';
 import { resolveEntityIdOrDefault } from '@/lib/entity-request';
+import { peekNextAccountsInvoiceNumber } from '@/lib/accounts-invoice-number';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,8 +51,8 @@ export async function GET(request: NextRequest) {
         );
       }
 
-      const rows = await ctx.run((tx) =>
-        tx.accountsClient.findMany({
+      const { rows, nextInvoiceNumber } = await ctx.run(async (tx) => {
+        const rows = await tx.accountsClient.findMany({
           where: ctx.where(
             activeEntity
               ? {
@@ -91,8 +92,10 @@ export async function GET(request: NextRequest) {
           },
           orderBy: { name: 'asc' },
           take: 500,
-        }),
-      );
+        });
+        const nextInvoiceNumber = await peekNextAccountsInvoiceNumber(tx, ctx.organizationId);
+        return { rows, nextInvoiceNumber };
+      });
 
       const clients = rows.map((c) => ({
         id: c.id,
@@ -103,7 +106,7 @@ export async function GET(request: NextRequest) {
         contactEmail: c.contactEmail,
         contactPhone: c.contactPhone,
         billingNotes: c.billingNotes,
-        nextInvoiceNumber: c.nextInvoiceNumber,
+        nextInvoiceNumber,
         recruitmentClientId: c.recruitmentClientId,
         outsourcingClientId: c.outsourcingClientId,
         recruitmentClientName: c.recruitmentClientId ? c.name : null,

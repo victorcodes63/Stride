@@ -8,7 +8,7 @@ import {
 } from '@/lib/module-access';
 import { enforceAccountAccess } from '@/lib/account-access-middleware';
 import { enforcePastDueReadOnly } from '@/lib/account-readonly-middleware';
-import { applySecurityHeaders } from '@/lib/security-headers';
+import { applySecurityHeaders, isSameOriginFramablePdf } from '@/lib/security-headers';
 import { enforceAuthRateLimit } from '@/lib/auth-rate-limit-response';
 import { PASSWORD_RESET_RATE_LIMIT, RESOLVE_EMAIL_RATE_LIMIT } from '@/lib/rate-limit';
 import {
@@ -156,7 +156,9 @@ export function middleware(request: NextRequest) {
 
   const response = NextResponse.next();
   response.headers.set('x-pathname', pathname);
-  return applySecurityHeaders(response);
+  return applySecurityHeaders(response, {
+    allowSameOriginFrame: isSameOriginFramablePdf(pathname),
+  });
 }
 
 export const config = {

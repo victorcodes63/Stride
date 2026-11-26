@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { allocateNextAccountsInvoiceNumber } from '@/lib/accounts-invoice-number';
 
 export type BillingLineDraft = {
   item: string;
@@ -132,9 +133,7 @@ export async function createDraftAccountsInvoice(
     throw Object.assign(new Error('NO_BILLABLE_LINES'), { code: 'NO_BILLABLE_LINES' });
   }
 
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(424242);`;
-  const maxInvoiceNumber = await tx.accountsInvoice.aggregate({ _max: { invoiceNumber: true } });
-  const invoiceNumber = (maxInvoiceNumber._max.invoiceNumber ?? 0) + 1;
+  const invoiceNumber = await allocateNextAccountsInvoiceNumber(tx, input.organizationId);
 
   return tx.accountsInvoice.create({
     data: {

@@ -3709,7 +3709,7 @@ model AccountsInvoice {
   salesOrders    SalesOrder[]
 
   @@unique([clientId, invoiceNumber])
-  @@unique([invoiceNumber])
+  @@unique([organizationId, invoiceNumber])
   @@index([clientId])
   @@index([issueDate])
   @@index([status])

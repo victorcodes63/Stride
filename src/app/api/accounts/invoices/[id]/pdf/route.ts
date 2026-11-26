@@ -5,6 +5,10 @@ import { generateAccountsInvoicePdf, toAccountsInvoicePdfLine } from '@/lib/acco
 import { reportApiError } from '@/lib/monitoring';
 import { resolvePaymentDetails } from '@/lib/payment-accounts';
 import { resolveInvoicePdfBrandingFromTx } from '@/lib/invoice-setup';
+import {
+  accountsInvoicePdfFilename,
+  pdfResponseHeaders,
+} from '@/lib/accounts-document-filename';
 
 export const dynamic = 'force-dynamic';
 
@@ -73,24 +77,22 @@ export async function GET(
           branding,
         });
 
-        return { pdfBytes, invoiceNumber: inv.invoiceNumber };
+        return {
+          pdfBytes,
+          invoiceNumber: inv.invoiceNumber,
+          clientName: inv.accountsClient.name,
+        };
       });
 
       if (!result) return NextResponse.json({ error: 'Invoice not found' }, { status: 404 });
 
       const q = request.nextUrl.searchParams.get('disposition');
       const isInline = q === 'inline';
-      const filename = `Invoice-${result.invoiceNumber}.pdf`;
+      const filename = accountsInvoicePdfFilename(result.invoiceNumber, result.clientName);
 
       return new NextResponse(Buffer.from(result.pdfBytes), {
         status: 200,
-        headers: {
-          'Content-Type': 'application/pdf',
-          'Content-Disposition': isInline
-            ? `inline; filename="${filename}"`
-            : `attachment; filename="${filename}"`,
-          'Cache-Control': 'private, no-store',
-        },
+        headers: pdfResponseHeaders(filename, isInline),
       });
     } catch (error) {
       await reportApiError({

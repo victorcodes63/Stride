@@ -6,6 +6,10 @@ import { parseInvoiceLineInput, type ParsedInvoiceLine } from '@/lib/accounts-in
 import { reportApiError } from '@/lib/monitoring';
 import { resolvePaymentDetails } from '@/lib/payment-accounts';
 import { resolveInvoicePdfBrandingFromTx } from '@/lib/invoice-setup';
+import {
+  accountsPreviewPdfFilename,
+  pdfResponseHeaders,
+} from '@/lib/accounts-document-filename';
 
 export const dynamic = 'force-dynamic';
 
@@ -117,15 +121,10 @@ export async function POST(request: NextRequest) {
         return pdfBytes;
       });
 
-      const filename =
-        kind === 'credit_note' ? 'Credit-note-preview.pdf' : 'Invoice-preview.pdf';
+      const filename = accountsPreviewPdfFilename(kind, clientName, previewNumber);
       return new NextResponse(Buffer.from(result), {
         status: 200,
-        headers: {
-          'Content-Type': 'application/pdf',
-          'Content-Disposition': `inline; filename="${filename}"`,
-          'Cache-Control': 'private, no-store',
-        },
+        headers: pdfResponseHeaders(filename, true),
       });
     } catch (error) {
       await reportApiError({

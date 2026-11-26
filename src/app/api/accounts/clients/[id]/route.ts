@@ -3,6 +3,7 @@ import type { PrismaClient } from '@prisma/client';
 import { withAccountsTenant } from '@/lib/accounts-tenant-api';
 import { reportApiError } from '@/lib/monitoring';
 import { syncLinkedBillingClients } from '@/lib/sync-accounts-clients';
+import { peekNextAccountsInvoiceNumber } from '@/lib/accounts-invoice-number';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,8 +36,8 @@ export async function GET(
         await ctx.run(async (tx) => syncLinkedBillingClients(tx as unknown as PrismaClient));
       }
 
-      const c = await ctx.run((tx) =>
-        tx.accountsClient.findFirst({
+      const result = await ctx.run(async (tx) => {
+        const c = await tx.accountsClient.findFirst({
           where: ctx.where({ id }),
           select: {
             id: true,
@@ -61,10 +62,14 @@ export async function GET(
               },
             },
           },
-        }),
-      );
+        });
+        if (!c) return null;
+        const nextInvoiceNumber = await peekNextAccountsInvoiceNumber(tx, ctx.organizationId);
+        return { c, nextInvoiceNumber };
+      });
 
-      if (!c) return NextResponse.json({ error: 'Client not found' }, { status: 404 });
+      if (!result) return NextResponse.json({ error: 'Client not found' }, { status: 404 });
+      const { c, nextInvoiceNumber } = result;
 
       return NextResponse.json({
         id: c.id,
@@ -75,7 +80,7 @@ export async function GET(
         contactEmail: c.contactEmail,
         contactPhone: c.contactPhone,
         billingNotes: c.billingNotes,
-        nextInvoiceNumber: c.nextInvoiceNumber,
+        nextInvoiceNumber,
         recruitmentClientId: c.recruitmentClientId,
         outsourcingClientId: c.outsourcingClientId,
         recruitmentClientName: c.recruitmentClientId ? c.name : null,
