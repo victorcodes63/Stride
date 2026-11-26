@@ -51,6 +51,7 @@ import {
   formatDateRange,
   formatDuration,
 } from '@/components/dashboard/training/training-format';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 const TAB_VALUES = ['all', 'scheduled', 'in_progress', 'completed', 'cancelled'] as const;
 type TrainingTab = (typeof TAB_VALUES)[number];
@@ -61,7 +62,7 @@ const VIEW_STORAGE_KEY = 'stride:training:view';
 export default function TrainingContent() {
   return (
     <Suspense
-      fallback={<div className="py-16 text-center text-sm text-[var(--dash-text-muted)]">Loading training…</div>}
+      fallback={<PlatformContentLoader />}
     >
       <TrainingContentInner />
     </Suspense>
@@ -296,13 +297,7 @@ function TrainingContentInner() {
             status={status}
             error={error}
             onRetry={load}
-            loading={
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <div key={i} className="dashboard-surface h-56 animate-pulse p-5" />
-                ))}
-              </div>
-            }
+            loading={<PlatformContentLoader />}
           >
             {filtered.length === 0 ? (
               list.length === 0 ? (

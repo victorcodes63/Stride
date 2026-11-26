@@ -14,6 +14,7 @@ import { STAFF_USER_TYPES } from '@/types/dashboard';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 const ROLE_LABELS: Record<UserRole, string> = {
  admin: 'Admin',
@@ -439,9 +440,7 @@ export default function DashboardStaffPage() {
  )}
 
  {loading ? (
- <div className="flex items-center justify-center py-16">
- <Loader2 className="w-8 h-8 text-primary-600 animate-spin" />
- </div>
+ <PlatformContentLoader />
  ) : users.length === 0 ? (
  <motion.div
  className="dashboard-surface shadow-sm p-8 sm:p-12 text-center"

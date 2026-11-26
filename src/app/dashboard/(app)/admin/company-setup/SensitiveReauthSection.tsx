@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import {
+  useEffect,
+  useState } from 'react';
 import type { CompanySetupSettings } from '@/lib/company-setup';
 import type { UserRole, UserSummary } from '@/types/dashboard';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type Props = {
   form: CompanySetupSettings;
@@ -97,10 +99,7 @@ export function SensitiveReauthSection({ form, setForm }: Props) {
             </p>
           </div>
           {loading ? (
-            <p className="text-sm dash-setup-muted inline-flex items-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Loading users…
-            </p>
+            <PlatformContentLoader />
           ) : loadError ? (
             <p className="text-sm text-red-700">{loadError}</p>
           ) : staffUsers.length === 0 ? (

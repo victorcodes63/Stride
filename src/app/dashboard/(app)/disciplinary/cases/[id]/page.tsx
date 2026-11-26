@@ -8,6 +8,7 @@ import { DISCIPLINARY_STATUSES, JURISDICTION_POLICIES, getJurisdictionPolicy } f
 import { withOutsourcingClientQuery } from '@/lib/outsourcing-client-context';
 import { StrideSelect } from '@/components/ui/stride-select';
 import { toDisplayLabel } from '@/lib/format-label';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type CaseDetail = {
  id: string;
@@ -191,7 +192,7 @@ export default function DisciplinaryCasePage({ basePath = '/dashboard/disciplina
  await load();
  }
 
- if (!data) return <div className="text-sm text-neutral-500">Loading case...</div>;
+ if (!data) return <PlatformContentLoader />;
 
  const policy = getJurisdictionPolicy(jurisdiction);
 

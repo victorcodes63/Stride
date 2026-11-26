@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import {
   RottingBadge,
@@ -536,30 +537,8 @@ function BulkActionBar({
   );
 }
 
-function PipelineSkeleton({ view }: { view: 'board' | 'table' }) {
-  if (view === 'table') {
-    return (
-      <div className="dashboard-surface overflow-hidden">
-        <div className="space-y-2 p-4">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-10 animate-pulse rounded-lg bg-[var(--dash-surface-muted)]" />
-          ))}
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div className="grid gap-3 lg:grid-cols-3 xl:grid-cols-6">
-      {SALES_DEAL_STAGES.map((s) => (
-        <div key={s} className="min-h-[18rem] rounded-xl border border-[var(--dash-border)] bg-[var(--dash-surface-muted)] p-2">
-          <div className="mb-2 h-6 animate-pulse rounded bg-[var(--dash-surface-solid)]" />
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="mb-2 h-20 animate-pulse rounded-lg bg-[var(--dash-surface-solid)]" />
-          ))}
-        </div>
-      ))}
-    </div>
-  );
+function PipelineSkeleton({ view: _view }: { view: 'board' | 'table' }) {
+  return <PlatformContentLoader />;
 }
 
 function PipelineBoard({
@@ -923,11 +902,7 @@ function DealDrawer({
         }
       >
         {detailQuery.isLoading || !detail ? (
-          <div className="space-y-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-16 animate-pulse rounded-lg bg-[var(--dash-surface-muted)]" />
-            ))}
-          </div>
+          <PlatformContentLoader />
         ) : (
           <div className="space-y-6">
             {warnings.length > 0 ? (

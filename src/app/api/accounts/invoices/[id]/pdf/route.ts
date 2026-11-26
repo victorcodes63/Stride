@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAccountsTenant } from '@/lib/accounts-tenant-api';
 import { computeInvoiceVatFromLines } from '@/lib/accounts-invoice-totals';
-import { generateAccountsInvoicePdf } from '@/lib/accounts-invoice-pdf';
+import { generateAccountsInvoicePdf, toAccountsInvoicePdfLine } from '@/lib/accounts-invoice-pdf';
 import { reportApiError } from '@/lib/monitoring';
 import { resolvePaymentDetails } from '@/lib/payment-accounts';
-import { resolveInvoicePdfBranding } from '@/lib/invoice-setup';
+import { resolveInvoicePdfBrandingFromTx } from '@/lib/invoice-setup';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,19 +34,26 @@ export async function GET(
         const totalIncVat =
           inv.totalOverrideIncVat != null ? Number(inv.totalOverrideIncVat) : computedTotalIncVat;
 
-        const lines = inv.lines.map((l, i) => ({
-          lineNo: i + 1,
-          item: l.item,
-          description: l.description,
-          amountExVat: String(l.amountExVat),
-        }));
+        const lines = inv.lines.map((l, i) =>
+          toAccountsInvoicePdfLine(
+            {
+              item: l.item,
+              description: l.description,
+              amountExVat: String(l.amountExVat),
+              quantity: l.quantity != null ? Number(l.quantity) : 1,
+              unit: l.unit,
+              unitPriceExVat: l.unitPriceExVat != null ? Number(l.unitPriceExVat) : null,
+            },
+            i + 1,
+          ),
+        );
 
         const paymentDetails = await resolvePaymentDetails(tx, {
           paymentAccountId: inv.paymentAccountId,
           paymentBank: inv.paymentBank,
         });
 
-        const branding = await resolveInvoicePdfBranding(ctx.organizationId);
+        const branding = await resolveInvoicePdfBrandingFromTx(tx, ctx.organizationId);
 
         const pdfBytes = await generateAccountsInvoicePdf({
           kind: 'invoice',

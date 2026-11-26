@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { MapPin, Clock, ArrowRight, ExternalLink, Star } from 'lucide-react';
 import { useIsDesktop } from '@/hooks/useIsDesktop';
 import SectionTitle from '@/components/SectionTitle';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { htmlToListPreviewItems } from '@/lib/job-list-html';
 
 type FeaturedJob = {
@@ -151,17 +152,7 @@ const FeaturedJobs = () => {
 
         {/* Featured Jobs Grid */}
         {loading ? (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 mb-12">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="animate-pulse bg-white border border-neutral-200 rounded-xl p-4 md:p-6 h-[330px]">
-                <div className="h-5 w-2/3 bg-neutral-200 rounded mb-4" />
-                <div className="h-4 w-1/3 bg-neutral-200 rounded mb-2" />
-                <div className="h-4 w-1/2 bg-neutral-200 rounded mb-6" />
-                <div className="h-20 bg-neutral-200 rounded mb-6" />
-                <div className="h-10 bg-neutral-200 rounded" />
-              </div>
-            ))}
-          </div>
+          <PlatformContentLoader />
         ) : featuredJobs.length === 0 ? (
           <div className="text-center text-neutral-600 mb-12">
             No featured opportunities available right now.

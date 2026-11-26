@@ -2,6 +2,7 @@
 
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 export function ProjectEmptyState({
   icon: Icon,
@@ -28,32 +29,10 @@ export function ProjectEmptyState({
   );
 }
 
-export function ProjectSkeleton({ rows = 4, className = '' }: { rows?: number; className?: string }) {
-  return (
-    <div className={`animate-pulse space-y-3 ${className}`} aria-hidden>
-      {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="rounded-xl border border-[var(--dash-border)] bg-[var(--dash-surface-solid)] p-4">
-          <div className="mb-3 h-3 w-1/3 rounded bg-[var(--dash-border)]" />
-          <div className="h-2 w-full rounded bg-[var(--dash-border-subtle)]" />
-          <div className="mt-2 h-2 w-2/3 rounded bg-[var(--dash-border-subtle)]" />
-        </div>
-      ))}
-    </div>
-  );
+export function ProjectSkeleton(_props: { rows?: number; className?: string } = {}) {
+  return <PlatformContentLoader />;
 }
 
-export function ProjectStatSkeleton({ count = 4 }: { count?: number }) {
-  return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-hidden>
-      {Array.from({ length: count }).map((_, i) => (
-        <div
-          key={i}
-          className="animate-pulse rounded-xl border border-[var(--dash-border)] bg-[var(--dash-surface-solid)] p-3"
-        >
-          <div className="mb-2 h-2 w-12 rounded bg-[var(--dash-border)]" />
-          <div className="h-5 w-10 rounded bg-[var(--dash-border)]" />
-        </div>
-      ))}
-    </div>
-  );
+export function ProjectStatSkeleton(_props: { count?: number } = {}) {
+  return <PlatformContentLoader />;
 }

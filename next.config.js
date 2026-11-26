@@ -49,6 +49,9 @@ const nextConfig = {
   turbopack: {
     root: __dirname,
   },
+  outputFileTracingIncludes: {
+    '/api/**/*': ['./src/lib/fonts/plus-jakarta-sans/**/*'],
+  },
 }
 
 module.exports = nextConfig

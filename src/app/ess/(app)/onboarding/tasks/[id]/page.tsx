@@ -129,12 +129,7 @@ export default function EssOnboardingTaskDetailPage() {
   }
 
   if (loading) {
-    return (
-      <div className="space-y-4">
-        <EssPageHeader title="Task" subtitle="Loading…" backHref="/ess/onboarding" />
-        <EssLoadingState label="Loading task…" />
-      </div>
-    );
+    return <EssLoadingState />;
   }
 
   if (!task) {

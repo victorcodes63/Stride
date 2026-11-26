@@ -1,9 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { Loader2, Plus, Users, Handshake, Fuel, Wrench } from 'lucide-react';
+import {
+  useCallback,
+  useEffect,
+  useState } from 'react';
+import { Plus, Users, Handshake, Fuel, Wrench } from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import {
   DashboardTable,
   DashboardTableCard,
@@ -337,12 +341,7 @@ export default function FleetRegistersContent() {
         <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>
       ) : null}
 
-      {loading ? (
-        <div className="flex items-center gap-2 text-sm text-[var(--dash-text-muted)]">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading…
-        </div>
-      ) : null}
+      {loading ? <PlatformContentLoader /> : null}
 
       {!loading && tab === 'drivers' ? (
         <>

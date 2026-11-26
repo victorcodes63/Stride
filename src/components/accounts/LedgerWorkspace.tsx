@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { BookOpen, Loader2, Plus } from 'lucide-react';
+import { BookOpen, Plus } from 'lucide-react';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { StrideSelect } from '@/components/ui/stride-select';
@@ -149,11 +150,7 @@ export function LedgerWorkspace() {
       </div>
 
       {error ? <p className="mb-3 text-sm text-red-700">{error}</p> : null}
-      {loading ? (
-        <p className="flex items-center gap-2 text-sm text-neutral-500">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading ledger…
-        </p>
-      ) : null}
+      {loading ? <PlatformContentLoader compact /> : null}
 
       {showNew && tab === 'accounts' ? (
         <div className="mb-4 grid gap-3 rounded-xl border border-neutral-200 bg-white p-4 sm:grid-cols-4">

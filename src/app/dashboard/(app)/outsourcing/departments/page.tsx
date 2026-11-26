@@ -18,7 +18,9 @@ import { DashboardStatCard, DashboardStatGrid } from '@/components/dashboard/Das
 import { dashboardAvatarClass, dashboardDeptInitials } from '@/lib/dashboard-avatar-palette';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { DepartmentFormModal, type DepartmentRecord } from '@/components/outsourcing/DepartmentFormModal';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { DepartmentImportModal } from '@/components/outsourcing/DepartmentImportModal';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 function DepartmentsPageInner() {
   const { activeEntity, loading: entityLoading } = useEntity();
@@ -147,11 +149,7 @@ function DepartmentsPageInner() {
   };
 
   if (loading) {
-    return (
-      <DashboardPage>
-        <div className="dashboard-surface h-48 animate-pulse shadow-sm" />
-      </DashboardPage>
-    );
+    return <PlatformContentLoader />;
   }
 
   return (
@@ -413,11 +411,7 @@ function DepartmentsPageInner() {
 export default function DepartmentsPage() {
   return (
     <Suspense
-      fallback={
-        <DashboardPage>
-          <div className="dashboard-surface h-48 animate-pulse shadow-sm" />
-        </DashboardPage>
-      }
+      fallback={<PlatformContentLoader />}
     >
       <DepartmentsPageInner />
     </Suspense>

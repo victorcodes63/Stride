@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { MapPin, Plus } from 'lucide-react';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type WorkSite = {
   id: string;
@@ -127,7 +128,7 @@ export function AttendanceWorkSitesPanel({ clientId }: Props) {
       ) : null}
       {error ? <p className="mb-3 text-xs text-red-600">{error}</p> : null}
       {loading ? (
-        <p className="text-xs text-[var(--dash-muted)]">Loading work sites…</p>
+        <PlatformContentLoader />
       ) : (
         <ul className="mb-4 space-y-2">
           {sites.length === 0 ? (

@@ -6,6 +6,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Loader2, Plus, Trash2 } from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { computeInvoiceVatFromLines } from '@/lib/accounts-invoice-totals';
 import useEntityConfig, { useDisplayMoney } from '@/hooks/useEntityConfig';
 import { getEntityConfig } from '@/lib/entityConfig';
@@ -171,12 +172,7 @@ function NewVendorBillForm() {
  };
 
  if (vendors === null && !loadError) {
- return (
- <div className="flex items-center gap-2 text-neutral-600 py-12">
- <Loader2 className="w-5 h-5 animate-spin" />
- Loading…
- </div>
- );
+ return <PlatformContentLoader />;
  }
 
  return (
@@ -204,8 +200,10 @@ function NewVendorBillForm() {
  description={
  <>
  <EntityContextBanner />
+ <p>
  Enter supplier reference, dates, and ex-VAT lines. {entityConfig.tax.vatLabel} matches invoice logic (on
  subtotal). {entityConfig.tax.whtLabel}: {entityConfig.tax.whtRates}.
+ </p>
  </>
  }
  className="mb-6"
@@ -425,12 +423,7 @@ function NewVendorBillForm() {
 export default function NewVendorBillPage() {
  return (
  <Suspense
- fallback={
- <div className="flex items-center gap-2 text-neutral-600 py-12">
- <Loader2 className="w-5 h-5 animate-spin" />
- Loading…
- </div>
- }
+ fallback={<PlatformContentLoader />}
  >
  <NewVendorBillForm />
  </Suspense>

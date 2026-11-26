@@ -12,6 +12,7 @@ import { StrideSelect } from '@/components/ui/stride-select';
 import { toast } from '@/components/ui/toast';
 import { apiFetch, salesKeys, useSalesMutation, useSalesResource } from '@/lib/sales/hooks';
 import { formatSalesCurrency } from '@/lib/sales/format';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type PriceBookEntry = {
   id: string;
@@ -132,11 +133,7 @@ export function PriceBooksPanel({ products }: { products: ProductOpt[] }) {
   }
 
   if (booksQuery.isLoading) {
-    return (
-      <div className="flex items-center justify-center gap-2 py-16 text-sm text-[var(--dash-text-muted)]">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading price books…
-      </div>
-    );
+    return <PlatformContentLoader />;
   }
 
   if (!selected) {

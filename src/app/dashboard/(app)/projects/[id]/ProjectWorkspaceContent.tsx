@@ -1,6 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState } from 'react';
 import Link from 'next/link';
 import {
   Activity,
@@ -14,10 +18,9 @@ import {
   GanttChart,
   LayoutGrid,
   List,
-  Loader2,
   Plus,
   Target,
-  Trash2,
+  Trash2
 } from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { ProjectBoard } from '@/components/dashboard/projects/ProjectBoard';
@@ -61,6 +64,7 @@ import {
   PROJECT_STATUS_STYLES,
   initials,
 } from '@/app/dashboard/(app)/projects/_lib/constants';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type TabId = 'overview' | 'board' | 'list' | 'timeline' | 'calendar' | 'files' | 'activity';
 
@@ -311,10 +315,7 @@ export default function ProjectWorkspaceContent({ projectId }: { projectId: stri
   if (loading) {
     return (
       <DashboardPage>
-        <div className="flex items-center justify-center py-24 text-[var(--dash-text-muted)]">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          Loading project…
-        </div>
+        <PlatformContentLoader />
       </DashboardPage>
     );
   }

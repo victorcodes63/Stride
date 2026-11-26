@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import { ArrowLeft, Ban, Download, Loader2, RefreshCw } from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { dashStatusChip, type DashStatusTone } from '@/lib/dashboard-status-chips';
 
 type SignatureRequest = {
@@ -104,9 +105,7 @@ export default function SignatureDetailPage() {
       ) : null}
 
       {loading ? (
-        <div className="dashboard-surface flex items-center gap-2 p-6 text-sm text-neutral-500">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading…
-        </div>
+        <PlatformContentLoader />
       ) : sig ? (
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-2">

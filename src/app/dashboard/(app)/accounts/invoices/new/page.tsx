@@ -6,6 +6,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Loader2, Plus, Trash2 } from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { computeInvoiceVatFromLines } from '@/lib/accounts-invoice-totals';
 import { InvoicePaymentAccountSelect } from '@/components/accounts/InvoiceBankPanel';
 import { InvoiceDraftPdfPreview } from '@/components/accounts/InvoiceDraftPdfPreview';
@@ -16,8 +17,11 @@ import { getEntityConfig } from '@/lib/entityConfig';
 import { EntityContextBanner } from '@/components/EntityContextBanner';
 import {
   emptyInvoiceLineDraft,
+  INVOICE_LINE_UNIT_SUGGESTIONS,
   invoiceLineDraftsToAmounts,
   invoiceLineDraftsToPayload,
+  lineTotalExVat,
+  parseInvoiceLineQuantity,
   type InvoiceLineDraft,
 } from '@/lib/accounts-invoice-line-draft';
 
@@ -282,12 +286,7 @@ function NewInvoiceForm() {
  };
 
  if (clients === null && !loadError) {
- return (
- <div className="flex items-center gap-2 text-neutral-600 py-12">
- <Loader2 className="w-5 h-5 animate-spin" />
- Loading…
- </div>
- );
+ return <PlatformContentLoader />;
  }
 
  return (
@@ -315,10 +314,13 @@ function NewInvoiceForm() {
  description={
  <>
  <EntityContextBanner />
+ <p>
  Pick any billing client (including custom / off-system profiles). Invoice numbers are global and
  sequential across all clients. {entityConfig.tax.whtLabel}: {entityConfig.tax.whtRates}.
+ </p>
  </>
  }
+ actions={<InvoiceDraftPdfPreview draft={previewDraft} />}
  className="mb-6"
  />
 
@@ -337,8 +339,7 @@ function NewInvoiceForm() {
  </div>
  )}
 
- <div className="grid grid-cols-1 lg:grid-cols-6 gap-6 items-start">
- <div className="lg:col-span-4 space-y-6 min-w-0">
+ <div className="space-y-6 min-w-0">
  <div className="dashboard-surface p-5 sm:p-6 shadow-sm space-y-4">
  <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-neutral-500">
  Client &amp; dates
@@ -477,18 +478,24 @@ function NewInvoiceForm() {
  </div>
 
  <div className="overflow-x-auto rounded-xl border border-neutral-200">
- <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_6rem_5rem_2.5rem] gap-2 px-3 py-2 bg-neutral-100 text-[10px] font-bold uppercase tracking-wide text-neutral-500 min-w-[32rem]">
+ <datalist id="invoice-line-unit-suggestions">
+ {INVOICE_LINE_UNIT_SUGGESTIONS.map((u) => (
+ <option key={u} value={u} />
+ ))}
+ </datalist>
+ <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_4.5rem_5.5rem_6.5rem_2.5rem] gap-2 px-3 py-2 bg-neutral-100 text-[10px] font-bold uppercase tracking-wide text-neutral-500 min-w-[36rem]">
  <span>#</span>
  <span>Description</span>
- <span className="text-right">Amount ex-VAT</span>
  <span>Qty</span>
+ <span>Unit</span>
+ <span className="text-right">Unit price</span>
  <span aria-hidden />
  </div>
- <div className="divide-y divide-neutral-100 min-w-[32rem]">
+ <div className="divide-y divide-neutral-100 min-w-[36rem]">
  {lines.map((line, index) => (
  <div
  key={index}
- className="grid grid-cols-[2.5rem_minmax(0,1fr)_6rem_5rem_2.5rem] gap-2 px-3 py-3 items-start"
+ className="grid grid-cols-[2.5rem_minmax(0,1fr)_4.5rem_5.5rem_6.5rem_2.5rem] gap-2 px-3 py-3 items-start"
  >
  <span className="pt-2 text-xs text-neutral-500 tabular-nums">{index + 1}</span>
  <div className="space-y-2">
@@ -506,6 +513,26 @@ function NewInvoiceForm() {
  />
  </div>
  <input
+ className={`${inputClass} tabular-nums`}
+ type="number"
+ min={0.001}
+ step="0.001"
+ value={line.quantity}
+ onChange={(e) => updateLine(index, { quantity: e.target.value })}
+ placeholder="1"
+ title="Quantity"
+ />
+ <input
+ className={inputClass}
+ list="invoice-line-unit-suggestions"
+ value={line.unit}
+ onChange={(e) => updateLine(index, { unit: e.target.value })}
+ placeholder="hrs"
+ maxLength={16}
+ title="Unit (hrs, days, months, pcs, lot)"
+ />
+ <div>
+ <input
  className={`${inputClass} text-right tabular-nums`}
  type="number"
  min={0.01}
@@ -514,16 +541,16 @@ function NewInvoiceForm() {
  onChange={(e) => updateLine(index, { amountExVat: e.target.value })}
  placeholder="0.00"
  />
- <input
- className={inputClass}
- type="number"
- min={1}
- step="1"
- value={line.quantity}
- onChange={(e) => updateLine(index, { quantity: e.target.value })}
- placeholder="—"
- title="Optional quantity"
- />
+ {lineTotalExVat(line.amountExVat, line.quantity) != null &&
+ parseInvoiceLineQuantity(line.quantity) !== 1 ? (
+ <p className="mt-0.5 text-[10px] text-neutral-500 tabular-nums">
+ Line: {lineTotalExVat(line.amountExVat, line.quantity)!.toLocaleString('en-KE', {
+ minimumFractionDigits: 2,
+ maximumFractionDigits: 2,
+ })}
+ </p>
+ ) : null}
+ </div>
  <button
  type="button"
  onClick={() => removeLine(index)}
@@ -630,9 +657,6 @@ function NewInvoiceForm() {
  </Link>
  </div>
  </div>
-
- <InvoiceDraftPdfPreview draft={previewDraft} className="lg:col-span-2 min-h-[min(80vh,720px)]" />
- </div>
  </form>
  </DashboardPage>
  );
@@ -641,12 +665,7 @@ function NewInvoiceForm() {
 export default function NewInvoicePage() {
  return (
  <Suspense
- fallback={
- <div className="flex items-center gap-2 text-neutral-600 py-12">
- <Loader2 className="w-5 h-5 animate-spin" />
- Loading…
- </div>
- }
+ fallback={<PlatformContentLoader />}
  >
  <NewInvoiceForm />
  </Suspense>

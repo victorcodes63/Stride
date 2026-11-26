@@ -1,13 +1,21 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Briefcase, Download, Loader2, Plus, AlertCircle } from 'lucide-react';
+import { Briefcase,
+  Download,
+  Plus,
+  AlertCircle
+} from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { ProjectEmptyState } from '@/components/dashboard/projects/ProjectEmptyState';
 import { toast } from '@/components/ui/toast';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type ProjectRow = {
   id: string;
@@ -227,10 +235,7 @@ export default function ProjectsAllContent() {
       ) : null}
 
       {loading ? (
-        <div className="flex items-center justify-center py-16 text-[var(--dash-text-muted)]">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          Loading projects…
-        </div>
+        <PlatformContentLoader />
       ) : !projects?.length ? (
         <ProjectEmptyState
           icon={Briefcase}

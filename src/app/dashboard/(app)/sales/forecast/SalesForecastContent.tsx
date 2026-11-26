@@ -33,6 +33,7 @@ import {
   SALES_CHART,
 } from '@/components/dashboard/sales';
 import { DASHBOARD_SURFACE_CLASS } from '@/lib/dashboard-layout';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import {
   formatCompactCurrency,
   formatSalesCurrency,
@@ -580,18 +581,5 @@ export default function SalesForecastContent() {
 }
 
 function ForecastSkeleton() {
-  return (
-    <div className="space-y-4">
-      <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 xl:grid-cols-6">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className={`${DASHBOARD_SURFACE_CLASS} h-24 animate-pulse`} />
-        ))}
-      </div>
-      <div className={`${DASHBOARD_SURFACE_CLASS} h-80 animate-pulse`} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className={`${DASHBOARD_SURFACE_CLASS} h-72 animate-pulse`} />
-        <div className={`${DASHBOARD_SURFACE_CLASS} h-72 animate-pulse`} />
-      </div>
-    </div>
-  );
+  return <PlatformContentLoader />;
 }

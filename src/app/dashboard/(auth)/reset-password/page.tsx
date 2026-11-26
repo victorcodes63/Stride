@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { LoginCard, LoginPageShell } from '@/components/auth/LoginPageShell';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
@@ -136,7 +137,7 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<div className="py-16 text-center text-sm text-neutral-500">Loading…</div>}>
+    <Suspense fallback={<PlatformContentLoader />}>
       <ResetPasswordForm />
     </Suspense>
   );

@@ -59,6 +59,7 @@ export async function PATCH(request: NextRequest) {
         ...(body.letterheadMode != null
           ? { letterheadMode: body.letterheadMode as InvoiceLetterheadMode }
           : {}),
+        ...(body.titleFont != null ? { titleFont: body.titleFont } : {}),
         ...(body.vatPin != null ? { vatPin: str(body.vatPin) ?? '' } : {}),
         ...(body.invoiceLegalName != null
           ? { invoiceLegalName: str(body.invoiceLegalName) ?? '' }

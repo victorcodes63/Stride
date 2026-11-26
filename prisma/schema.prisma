@@ -3748,12 +3748,15 @@ model AccountsCreditNoteLine {
   id             String @id @default(cuid())
   organizationId String @db.Uuid
 
-  creditNoteId String
-  item         String
-  description  String?  @db.Text
-  amountExVat  Decimal  @db.Decimal(14, 2)
-  sortOrder    Int      @default(0)
-  createdAt    DateTime @default(now())
+  creditNoteId   String
+  item           String
+  description    String?  @db.Text
+  quantity       Decimal  @default(1) @db.Decimal(12, 3)
+  unit           String?
+  unitPriceExVat Decimal? @db.Decimal(14, 2)
+  amountExVat    Decimal  @db.Decimal(14, 2)
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
 
   creditNote AccountsCreditNote @relation(fields: [creditNoteId], references: [id], onDelete: Cascade)
 
@@ -3764,12 +3767,15 @@ model AccountsInvoiceLine {
   id             String @id @default(cuid())
   organizationId String @db.Uuid
 
-  invoiceId   String
-  item        String
-  description String?  @db.Text
-  amountExVat Decimal  @db.Decimal(14, 2)
-  sortOrder   Int      @default(0)
-  createdAt   DateTime @default(now())
+  invoiceId      String
+  item           String
+  description    String?  @db.Text
+  quantity       Decimal  @default(1) @db.Decimal(12, 3)
+  unit           String?
+  unitPriceExVat Decimal? @db.Decimal(14, 2)
+  amountExVat    Decimal  @db.Decimal(14, 2)
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
 
   invoice AccountsInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
 

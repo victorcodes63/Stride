@@ -1,8 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState } from 'react';
 import Link from 'next/link';
-import { Briefcase, LayoutGrid, Loader2, AlertCircle, Plus } from 'lucide-react';
+import { Briefcase,
+  LayoutGrid,
+  AlertCircle,
+  Plus
+} from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { ProjectBoard } from '@/components/dashboard/projects/ProjectBoard';
@@ -15,6 +23,7 @@ import {
   fetchProjectTasks,
   patchTask,
 } from '@/app/dashboard/(app)/projects/_lib/api';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 export default function ProjectBoardContent() {
   const [tasks, setTasks] = useState<TaskDTO[]>([]);
@@ -137,10 +146,7 @@ export default function ProjectBoardContent() {
       ) : null}
 
       {loading ? (
-        <div className="flex items-center justify-center py-16 text-[var(--dash-text-muted)]">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          Loading board…
-        </div>
+        <PlatformContentLoader />
       ) : !tasks.length ? (
         <div className="rounded-xl border border-dashed border-[var(--dash-border)] px-6 py-16 text-center">
           <p className="text-sm font-medium text-[var(--dash-text-strong)]">No tasks on the board</p>

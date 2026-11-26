@@ -35,6 +35,7 @@ import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader'
 import { DashboardMetricCard, DashboardStatGrid } from '@/components/dashboard/DashboardStatGrid';
 import { StrideSelect } from '@/components/ui/stride-select';
 import type { UserSummary } from '@/types/dashboard';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type JobPipelineRow = {
  id: string;
@@ -754,9 +755,7 @@ export default function DashboardInterviewsPage() {
  </div>
 
  {jobsWithShortlistedLoading ? (
- <div className="flex items-center justify-center py-16">
- <Loader2 className="w-8 h-8 text-primary-600 animate-spin" />
- </div>
+ <PlatformContentLoader />
  ) : jobsWithShortlisted.length === 0 ? (
  <div className="p-8 sm:p-12 text-center">
  <CalendarCheck className="w-12 h-12 text-neutral-300 mx-auto mb-4" />
@@ -1151,9 +1150,7 @@ export default function DashboardInterviewsPage() {
  )}
 
  {selectedJobView !== '' && loading && (
- <div className="flex items-center justify-center py-16">
- <Loader2 className="w-8 h-8 text-primary-600 animate-spin" />
- </div>
+ <PlatformContentLoader />
  )}
 
  {selectedJobView !== '' && !loading && error && (

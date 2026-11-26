@@ -10,6 +10,7 @@ import { DashboardEmptyState } from '@/components/dashboard/DashboardAsyncState'
 import { OutsourcingClientSwitcher } from '@/components/outsourcing/OutsourcingClientSwitcher';
 import { OutsourcingRotaPlanner } from '@/components/outsourcing/rota/OutsourcingRotaPlanner';
 import { useOutsourcingClient } from '@/hooks/use-outsourcing-client';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 function OutsourcingRotaContent() {
   const { clientId, clients, setClientId, showSwitcher } = useOutsourcingClient();
@@ -52,9 +53,7 @@ function OutsourcingRotaContent() {
 export default function OutsourcingRotaPage() {
   return (
     <Suspense
-      fallback={
-        <div className="py-16 text-center text-sm text-neutral-500">Loading rota…</div>
-      }
+      fallback={<PlatformContentLoader />}
     >
       <OutsourcingRotaContent />
     </Suspense>

@@ -30,6 +30,7 @@ import {
 } from '@/components/onboarding/AnalyticsCharts';
 import { dashStatusChip } from '@/lib/dashboard-status-chips';
 import { useDashboardTabParam } from '@/hooks/useDashboardTabParam';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 const WORKFLOW_TYPES = ['ONBOARDING', 'OFFBOARDING'] as const;
 type WorkflowType = (typeof WORKFLOW_TYPES)[number];
@@ -78,9 +79,7 @@ async function readAnalyticsResponse(response: Response): Promise<AnalyticsRespo
 export default function OnboardingAnalyticsPage() {
   return (
     <Suspense
-      fallback={
-        <div className="py-16 text-center text-sm text-neutral-500">Loading analytics…</div>
-      }
+      fallback={<PlatformContentLoader />}
     >
       <AnalyticsPageContent />
     </Suspense>

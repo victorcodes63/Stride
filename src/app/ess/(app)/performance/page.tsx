@@ -6,6 +6,7 @@ import { EssPageHeader } from '@/components/ess/EssPageHeader';
 import { EssEmptyState } from '@/components/ess/EssUi';
 import { ratingLabel } from '@/lib/performance/rating-label';
 import { RatingInput, ScoreBadge } from '@/components/performance';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type EssPerformancePayload = {
   cycle: { id: string; name: string; periodStart: string; periodEnd: string } | null;
@@ -77,13 +78,7 @@ export default function EssPerformancePage() {
   }
 
   if (loading) {
-    return (
-      <div className="space-y-4">
-        <div className="h-16 animate-pulse rounded-2xl bg-[var(--dash-surface-muted)]" />
-        <div className="h-40 animate-pulse rounded-2xl bg-[var(--dash-surface-muted)]" />
-        <div className="h-64 animate-pulse rounded-2xl bg-[var(--dash-surface-muted)]" />
-      </div>
-    );
+    return <PlatformContentLoader />;
   }
 
   if (!data?.cycle || !data.review) {

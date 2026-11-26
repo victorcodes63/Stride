@@ -1,12 +1,22 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { BarChart3, Loader2, AlertCircle, ShoppingCart, Building2, Wallet, TrendingUp } from 'lucide-react';
+import {
+  useCallback,
+  useEffect,
+  useState } from 'react';
+import { BarChart3,
+  AlertCircle,
+  ShoppingCart,
+  Building2,
+  Wallet,
+  TrendingUp
+} from 'lucide-react';
 import { motion } from 'framer-motion';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { StrideSelect } from '@/components/ui/stride-select';
 import { DASHBOARD_STAT_CARD_CLASS, DASHBOARD_SURFACE_CLASS } from '@/lib/dashboard-layout';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type SpendReport = {
   year: number;
@@ -126,10 +136,7 @@ export default function ProcurementSpendContent() {
       />
 
       {loading && (
-        <div className="flex items-center justify-center gap-2 py-12 text-neutral-600">
-          <Loader2 className="h-5 w-5 animate-spin" />
-          Loading spend data…
-        </div>
+        <PlatformContentLoader />
       )}
 
       {!loading && error && (

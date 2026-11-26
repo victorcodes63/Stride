@@ -6,12 +6,13 @@ import { CalendarDays } from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { OutsourcingRotaPlanner } from '@/components/outsourcing/rota/OutsourcingRotaPlanner';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 export const dynamic = 'force-dynamic';
 
 export default function RotaPage() {
   return (
-    <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-neutral-100" />}>
+    <Suspense fallback={<PlatformContentLoader />}>
       <DashboardPage>
         <DashboardPageHeader
           icon={CalendarDays}

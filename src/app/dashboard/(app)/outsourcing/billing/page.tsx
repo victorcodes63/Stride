@@ -20,6 +20,7 @@ import { dashboardFilterSelectClass } from '@/components/dashboard/DashboardFilt
 import { OutsourcingClientSwitcher } from '@/components/outsourcing/OutsourcingClientSwitcher';
 import { useOutsourcingClient } from '@/hooks/use-outsourcing-client';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type InvoiceRow = {
   id: string;
@@ -246,7 +247,7 @@ function OutsourcingBillingContent() {
 
 export default function OutsourcingBillingPage() {
   return (
-    <Suspense fallback={<div className="py-16 text-center text-sm text-neutral-500">Loading billing…</div>}>
+    <Suspense fallback={<PlatformContentLoader />}>
       <OutsourcingBillingContent />
     </Suspense>
   );

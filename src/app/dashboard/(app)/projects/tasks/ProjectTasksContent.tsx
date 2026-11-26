@@ -1,10 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { ClipboardList, Loader2, AlertCircle, Plus, Target } from 'lucide-react';
+import {
+  useCallback,
+  useEffect,
+  useState } from 'react';
+import { ClipboardList,
+  AlertCircle,
+  Plus,
+  Target
+} from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type ProjectOption = { id: string; projectCode: string; name: string };
 type TaskRow = {
@@ -341,10 +349,7 @@ export default function ProjectTasksContent() {
           </div>
 
           {milestonesLoading ? (
-            <div className="flex items-center py-6 text-sm text-[var(--dash-text-muted)]">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Loading milestones…
-            </div>
+            <PlatformContentLoader />
           ) : !milestones?.length ? (
             <p className="py-4 text-sm text-[var(--dash-text-muted)]">
               No milestones for this project yet.
@@ -396,10 +401,7 @@ export default function ProjectTasksContent() {
       ) : null}
 
       {loading ? (
-        <div className="flex items-center justify-center py-16 text-[var(--dash-text-muted)]">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          Loading tasks…
-        </div>
+        <PlatformContentLoader />
       ) : !tasks?.length ? (
         <p className="py-12 text-center text-sm text-[var(--dash-text-muted)]">
           {projects.length === 0

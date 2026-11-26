@@ -3,7 +3,8 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Store, Loader2, AlertCircle, Plus, FileStack } from 'lucide-react';
+import { Store, AlertCircle, Plus, FileStack } from 'lucide-react';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 
@@ -68,12 +69,7 @@ function AccountsVendorsPageInner() {
  ]}
  />
 
- {loading && (
- <div className="flex items-center gap-2 text-neutral-600 py-12 justify-center">
- <Loader2 className="w-5 h-5 animate-spin" />
- Loading vendors…
- </div>
- )}
+ {loading && <PlatformContentLoader />}
 
  {!loading && error && (
  <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex gap-3 items-start">
@@ -153,12 +149,7 @@ function AccountsVendorsPageInner() {
 export default function AccountsVendorsPage() {
  return (
  <Suspense
- fallback={
- <div className="flex items-center gap-2 text-neutral-600 py-12 justify-center">
- <Loader2 className="w-5 h-5 animate-spin" />
- Loading…
- </div>
- }
+ fallback={<PlatformContentLoader />}
  >
  <AccountsVendorsPageInner />
  </Suspense>

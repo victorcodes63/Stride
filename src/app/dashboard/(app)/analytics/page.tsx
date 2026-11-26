@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import {
+  useEffect,
+  useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -16,15 +18,14 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-} from 'recharts';
+  } from 'recharts';
 import {
   Briefcase,
   CalendarCheck,
   CheckCircle2,
   ClipboardCheck,
   FileCheck,
-  Loader2,
-  TrendingUp,
+  TrendingUp
 } from 'lucide-react';
 import { DashboardPage, DashboardPageSection } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
@@ -37,6 +38,7 @@ import {
 import { useApiResource } from '@/hooks/useApiResource';
 import { STRIDE_DASHBOARD_SWATCHES } from '@/lib/platform-swatches';
 import type { UserSummary } from '@/types/dashboard';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type StatusDatum = { status: string; label: string; count: number };
 type TimeDatum = { month: string; label: string; count: number };
@@ -243,9 +245,7 @@ export default function DashboardAnalyticsPage() {
 
   if (access === 'unknown') {
     return (
-      <div className="flex w-full min-w-0 items-center justify-center py-24">
-        <Loader2 className="h-8 w-8 animate-spin text-primary-600" />
-      </div>
+      <PlatformContentLoader />
     );
   }
 

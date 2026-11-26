@@ -9,6 +9,7 @@ import useEntityConfig, { useCurrencyFormatter } from '@/hooks/useEntityConfig';
 import { EntityContextBanner } from '@/components/EntityContextBanner';
 import { useEntity } from '@/components/EntitySwitcher';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 interface PayrollRecord {
  id: string;
@@ -152,13 +153,7 @@ function PayslipsContent() {
  };
 
  if (loading) {
- return (
- <div className="p-8 animate-pulse">
- <div className="h-6 bg-neutral-200 rounded w-1/3 mb-4" />
- <div className="h-4 bg-neutral-100 rounded w-full mb-2" />
- <div className="h-4 bg-neutral-100 rounded w-5/6" />
- </div>
- );
+ return <PlatformContentLoader />;
  }
 
  return (
@@ -550,13 +545,7 @@ function PayslipsContent() {
 
 export default function PayslipsPage() {
  return (
- <Suspense fallback={
- <div className="p-8 animate-pulse">
- <div className="h-6 bg-neutral-200 rounded w-1/3 mb-4" />
- <div className="h-4 bg-neutral-100 rounded w-full mb-2" />
- <div className="h-4 bg-neutral-100 rounded w-5/6" />
- </div>
- }>
+ <Suspense fallback={<PlatformContentLoader />}>
  <PayslipsContent />
  </Suspense>
  );

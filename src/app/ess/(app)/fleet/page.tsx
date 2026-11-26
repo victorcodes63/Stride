@@ -5,6 +5,7 @@ import { Camera, Loader2, MapPin, Truck } from 'lucide-react';
 import { EssPageHeader } from '@/components/ess/EssPageHeader';
 import { EssAlert, EssCard, EssEmptyState, essInputClass, essPrimaryButtonClass } from '@/components/ess/EssUi';
 import { EssStatusPill } from '@/components/ess/EssStatusPill';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { toast } from '@/components/ui/toast';
 import { DRIVER_TRIP_STATUS_TRANSITIONS } from '@/lib/ess-fleet';
 import type { FleetTripStatus } from '@prisma/client';
@@ -145,10 +146,7 @@ export default function EssFleetPage() {
       {error ? <EssAlert tone="danger">{error}</EssAlert> : null}
 
       {loading ? (
-        <EssCard className="flex items-center justify-center gap-2 py-10 text-sm text-[var(--ess-muted)]">
-          <Loader2 className="h-5 w-5 animate-spin" />
-          Loading trips…
-        </EssCard>
+        <PlatformContentLoader />
       ) : !driverName ? (
         <EssEmptyState
           title="No driver profile"

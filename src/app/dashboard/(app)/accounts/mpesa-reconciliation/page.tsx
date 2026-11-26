@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Smartphone, Loader2, AlertTriangle, RefreshCw, CheckCircle2, Link2, Wallet } from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { DashboardMetricCard, DashboardStatGrid } from '@/components/dashboard/DashboardStatGrid';
 import {
   DashboardTable,
@@ -154,10 +155,7 @@ export default function MpesaReconciliationPage() {
       ) : null}
 
       {loading ? (
-        <div className="dashboard-panel flex items-center gap-2 p-8 text-sm text-[var(--dash-text-muted)]">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-          Loading reconciliation for {periodLabel}…
-        </div>
+        <PlatformContentLoader />
       ) : data ? (
         <>
           <DashboardStatGrid columns={4} className="mb-6 gap-3 sm:gap-4">

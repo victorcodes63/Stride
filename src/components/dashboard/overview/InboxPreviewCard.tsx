@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, Bell, Loader2 } from 'lucide-react';
+import { ArrowRight, Bell } from 'lucide-react';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type NotificationItem = {
   id: string;
@@ -158,9 +159,7 @@ export function InboxPreviewCard({
 
       <div className="flex min-h-0 flex-1 flex-col">
         {loading ? (
-          <div className="flex flex-1 items-center justify-center gap-2 py-8 text-sm text-[var(--dash-text-muted)]">
-            <Loader2 className="h-4 w-4 animate-spin" /> Loading inbox…
-          </div>
+          <PlatformContentLoader />
         ) : error ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 px-3 py-8 text-center">
             <p className="text-sm text-rose-600 dark:text-rose-300">{error}</p>

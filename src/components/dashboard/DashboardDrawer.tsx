@@ -4,12 +4,14 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
-type DrawerWidth = 'sm' | 'md' | 'lg';
+type DrawerWidth = 'sm' | 'md' | 'lg' | 'xl';
 
 const WIDTH_CLASS: Record<DrawerWidth, string> = {
   sm: 'max-w-md',
   md: 'max-w-xl',
   lg: 'max-w-2xl',
+  /** Applicant-document / PDF preview width. */
+  xl: 'max-w-[56rem]',
 };
 
 const FOCUSABLE =
@@ -29,6 +31,8 @@ export type DashboardDrawerProps = {
   headerAside?: ReactNode;
   dismissible?: boolean;
   className?: string;
+  /** Drop body padding and scrolling so a PDF (or similar) can fill the panel. */
+  padded?: boolean;
 };
 
 /**
@@ -48,6 +52,7 @@ export function DashboardDrawer({
   headerAside,
   dismissible = true,
   className,
+  padded = true,
 }: DashboardDrawerProps) {
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -166,7 +171,15 @@ export function DashboardDrawer({
             </div>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
+          <div
+            className={
+              padded
+                ? 'min-h-0 flex-1 overflow-y-auto px-5 py-4'
+                : 'flex min-h-0 flex-1 flex-col overflow-hidden bg-neutral-100'
+            }
+          >
+            {children}
+          </div>
 
           {footer ? (
             <div className="dash-modal-footer flex flex-wrap items-center justify-end gap-2 border-t px-5 py-3">

@@ -11,7 +11,7 @@ import {
   ShieldAlert,
   type LucideIcon,
 } from 'lucide-react';
-import { EssCardSkeleton } from '@/components/ess/EssSkeleton';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { EssListItem, EssSectionTitle } from '@/components/ess/EssUi';
 import { useEssApp } from '@/contexts/EssAppContext';
 
@@ -148,11 +148,7 @@ export default function EssHomePage() {
 
       <section>
         {loading ? (
-          <div className="grid grid-cols-3 gap-2">
-            <EssCardSkeleton />
-            <EssCardSkeleton />
-            <EssCardSkeleton />
-          </div>
+          <PlatformContentLoader />
         ) : (
           <div className="grid grid-cols-3 gap-2">
             <StatTile label="Days" value={leaveRemaining} icon={CalendarDays} />
@@ -176,7 +172,7 @@ export default function EssHomePage() {
       <section>
         <EssSectionTitle eyebrow="Inbox" title="Action required" />
         {loading ? (
-          <EssCardSkeleton />
+          <PlatformContentLoader />
         ) : summary?.actions?.length ? (
           <div className="space-y-2">
             {summary.actions.map((action) => (

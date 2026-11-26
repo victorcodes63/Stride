@@ -1,7 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { ExternalLink, Loader2 } from 'lucide-react';
+import {
+  useCallback,
+  useEffect,
+  useState } from 'react';
+import { ExternalLink
+} from 'lucide-react';
 import Link from 'next/link';
 import type { CompanySetupSettings } from '@/lib/company-setup';
 import type { PublicBrand } from '@/lib/brand';
@@ -9,6 +13,7 @@ import type { CompanySetupCapabilities } from '@/lib/company-setup-tier-features
 import { useEntity } from '@/components/EntitySwitcher';
 import { BrandingEntitlementStrip } from './BrandingEntitlementStrip';
 import { BrandingWhiteLabelForm } from './BrandingWhiteLabelForm';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type BrandingResponse = CompanySetupSettings & {
   resolvedBrand: PublicBrand;
@@ -42,9 +47,7 @@ export function BrandingPageClient() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-24">
-        <Loader2 className="h-8 w-8 animate-spin dash-setup-heading-icon" />
-      </div>
+      <PlatformContentLoader />
     );
   }
 

@@ -14,6 +14,7 @@ import type { InterviewType, InterviewDurationMinutes } from '@/types/dashboard'
 import { parseDateTimeAsNairobi, dateTimeNairobi, APP_TIMEZONE } from '@/lib/timezone';
 import { computeBulkInterviewStartTimesWithCustom } from '@/lib/bulk-interview-schedule';
 import type { ApplicationWithDetails } from '@/types/dashboard';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 const DURATION_OPTIONS: { value: InterviewDurationMinutes; label: string }[] = [
  { value: 30, label: '30 min' },
@@ -891,7 +892,7 @@ function ScheduleInterviewsPageContent() {
  rest. Type per row.
  </p>
  {shortlistedLoading ? (
- <p className="text-sm text-neutral-500 py-8">Loading…</p>
+ <PlatformContentLoader />
  ) : shortlistedApps.length === 0 ? (
  <div className={emptyDashedClass}>
  <p className="text-sm text-neutral-500">
@@ -1380,9 +1381,7 @@ export default function ScheduleInterviewsPage() {
  return (
  <Suspense
  fallback={
- <div className="w-full flex items-center justify-center py-24">
- <Loader2 className="w-8 h-8 text-primary-600 animate-spin" />
- </div>
+ <PlatformContentLoader />
  }
  >
  <ScheduleInterviewsPageContent />

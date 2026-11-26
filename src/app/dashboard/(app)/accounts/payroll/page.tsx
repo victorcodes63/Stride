@@ -10,6 +10,7 @@ import { useEntity } from '@/components/EntitySwitcher';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { toDisplayLabel } from '@/lib/format-label';
 
 interface PayrollRecord {
@@ -548,7 +549,7 @@ export default function AccountsPayrollPage() {
  description={
  <>
  <EntityContextBanner />
- Generate payroll and payslips by month. Scope by all employees, client, or department.
+ <p>Generate payroll and payslips by month. Scope by all employees, client, or department.</p>
  </>
  }
  />
@@ -733,11 +734,7 @@ export default function AccountsPayrollPage() {
  Payroll records ({month}/{year})
  </h2>
  {loading ? (
- <div className="p-8 animate-pulse">
- <div className="h-4 bg-neutral-100 rounded w-full mb-4" />
- <div className="h-4 bg-neutral-100 rounded w-5/6 mb-4" />
- <div className="h-4 bg-neutral-100 rounded w-4/6" />
- </div>
+ <PlatformContentLoader />
  ) : payrolls.length === 0 ? (
  <div className="p-8 text-center text-neutral-500 text-sm">
  No payroll records for this period. Use &quot;Generate payroll&quot; to create draft records for employees in scope.

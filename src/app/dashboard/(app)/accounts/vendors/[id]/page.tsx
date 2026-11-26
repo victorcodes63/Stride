@@ -1,19 +1,23 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useState } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams,
+  useRouter } from 'next/navigation';
 import {
  AlertCircle,
- Loader2,
- Plus,
- FileText,
- Pencil,
- Check,
- X,
+  Plus,
+  FileText,
+  Pencil,
+  Check,
+  X
 } from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type BillSummary = {
  id: string;
@@ -143,12 +147,7 @@ export default function VendorDetailPage() {
  };
 
  if (loading) {
- return (
- <div className="flex items-center gap-2 text-neutral-600 py-12">
- <Loader2 className="w-5 h-5 animate-spin" />
- Loading vendor…
- </div>
- );
+ return <PlatformContentLoader />;
  }
 
  if (error || !data) {

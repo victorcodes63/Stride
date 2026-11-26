@@ -16,6 +16,7 @@ import {
 
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { StrideSelect } from '@/components/ui/stride-select';
 import { CompetencyMeter } from '@/components/performance';
 import type { JobDescriptionDetailDto, JobDescriptionInput } from '@/lib/performance/jd/types';
@@ -217,12 +218,7 @@ export function JdEditorContent({ jobDescriptionId }: Props) {
   }
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-24 text-sm text-zinc-500">
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-        Loading job description…
-      </div>
-    );
+    return <PlatformContentLoader />;
   }
 
   const readOnly = status !== 'draft';

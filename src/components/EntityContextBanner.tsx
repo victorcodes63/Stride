@@ -9,7 +9,7 @@ export function EntityContextBanner() {
   return (
     <div
       data-marketing-screenshot-hide
-      className="text-xs text-neutral-400 flex flex-wrap items-center gap-1.5 mt-1"
+      className="mt-1 flex w-full min-w-0 flex-wrap items-center gap-1.5 text-xs text-neutral-400"
     >
       <span className="font-medium text-neutral-500">{activeEntity.name}</span>
       <span className="text-neutral-400">·</span>

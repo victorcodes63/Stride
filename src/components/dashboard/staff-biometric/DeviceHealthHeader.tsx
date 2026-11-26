@@ -3,6 +3,7 @@
 import { Activity, AlertTriangle, CheckCircle2, Cpu, HelpCircle, Timer } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { StaffBiometricOverview } from './types';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 function relativeTime(iso: string | null): string {
   if (!iso) return 'Never';
@@ -35,16 +36,7 @@ const TONE_CLASS: Record<NonNullable<Card['tone']>, string> = {
 
 export function DeviceHealthHeader({ overview }: { overview: StaffBiometricOverview | null }) {
   if (!overview) {
-    return (
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="dashboard-stat-card animate-pulse shadow-sm">
-            <div className="mb-2 h-3 w-16 rounded bg-neutral-200" />
-            <div className="h-7 w-12 rounded bg-neutral-200" />
-          </div>
-        ))}
-      </div>
-    );
+    return <PlatformContentLoader />;
   }
 
   const cards: Card[] = [

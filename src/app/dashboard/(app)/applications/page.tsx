@@ -59,6 +59,7 @@ import {
  DESTRUCTIVE_STATUSES,
 } from '@/lib/ats-status';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 /** Bundled demo PDF — used when an application has no uploaded CV yet. */
 const STANDARD_DEMO_CV_URL = '/uploads/resumes/amara_njoroge_cv.pdf';
@@ -1054,9 +1055,7 @@ export default function DashboardApplicationsPage() {
  </div>
 
  {loading ? (
- <div className="dashboard-surface shadow-sm p-8 sm:p-12 text-center">
- <p className="text-neutral-600">Loading applications...</p>
- </div>
+ <PlatformContentLoader />
  ) : error ? (
  <div className="dashboard-surface shadow-sm p-8 sm:p-12 text-center">
  <p className="text-red-600">{error}</p>
@@ -1377,9 +1376,7 @@ export default function DashboardApplicationsPage() {
  }
  >
  {loadingDetails ? (
- <div className="flex items-center justify-center py-12">
- <Loader2 className="w-8 h-8 animate-spin text-primary-500" />
- </div>
+ <PlatformContentLoader />
  ) : (
  <>
  {applicantDetailTab === 'general' && (

@@ -31,6 +31,7 @@ import { DashboardStatCard, DashboardStatGrid } from '@/components/dashboard/Das
 import { DashboardTableToolbar } from '@/components/dashboard/DashboardDataTable';
 import EmployeeDirectoryTable from '@/components/dashboard/EmployeeDirectoryTable';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 interface EmployeeRecord {
  id: string;
@@ -736,7 +737,7 @@ function EmployeesPageInner() {
 
 export default function EmployeesPage() {
  return (
- <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-neutral-100" />}>
+ <Suspense fallback={<PlatformContentLoader />}>
  <EmployeesPageInner />
  </Suspense>
  );

@@ -3,6 +3,8 @@ import {
   DEFAULT_INVOICE_SETUP,
   invoiceSettingsToPdfBranding,
   resolveInvoicePrimaryColor,
+  resolveInvoiceStyle,
+  resolveInvoiceTitleFont,
   resolveLetterheadModeForStyle,
   sanitizeInvoicePrimaryColor,
   sanitizeInvoiceSetup,
@@ -37,6 +39,26 @@ describe('invoice-setup invoiceStyle', () => {
     expect(DEFAULT_INVOICE_SETUP.invoiceStyle).toBe('plain');
   });
 
+  it('parses a JSON string payload instead of falling back to plain', () => {
+    const parsed = sanitizeInvoiceSetup(
+      JSON.stringify({
+        invoiceStyle: 'letterhead',
+        letterheadMode: 'embedded_logo',
+        invoiceLegalName: 'Savannah Freight',
+        primaryColor: '#E3001B',
+      }),
+    );
+    expect(parsed.invoiceStyle).toBe('letterhead');
+    expect(parsed.invoiceLegalName).toBe('Savannah Freight');
+    expect(parsed.primaryColor).toBe('#E3001B');
+  });
+
+  it('treats missing invoiceStyle with an embedded logo as branded, not plain', () => {
+    expect(resolveInvoiceStyle(undefined, 'embedded_logo')).toBe('branded');
+    expect(resolveInvoiceStyle(undefined, 'preprinted')).toBe('plain');
+    expect(resolveInvoiceStyle('letterhead', 'preprinted')).toBe('letterhead');
+  });
+
   it('migrates legacy embedded_logo to branded style', () => {
     expect(sanitizeInvoiceSetup({ letterheadMode: 'embedded_logo' }).invoiceStyle).toBe('branded');
   });
@@ -44,8 +66,20 @@ describe('invoice-setup invoiceStyle', () => {
   it('aligns letterhead mode with invoice style', () => {
     expect(resolveLetterheadModeForStyle('plain', 'embedded_logo')).toBe('preprinted');
     expect(resolveLetterheadModeForStyle('branded', 'preprinted')).toBe('embedded_logo');
+    expect(resolveLetterheadModeForStyle('letterhead', 'preprinted')).toBe('embedded_logo');
     expect(sanitizeInvoiceSetup({ invoiceStyle: 'plain' }).letterheadMode).toBe('preprinted');
     expect(sanitizeInvoiceSetup({ invoiceStyle: 'branded' }).letterheadMode).toBe('embedded_logo');
+    expect(sanitizeInvoiceSetup({ invoiceStyle: 'letterhead' }).invoiceStyle).toBe('letterhead');
+    expect(sanitizeInvoiceSetup({ invoiceStyle: 'letterhead' }).letterheadMode).toBe('embedded_logo');
+  });
+
+  it('defaults letterhead typeface to Plus Jakarta Sans', () => {
+    expect(DEFAULT_INVOICE_SETUP.titleFont).toBe('sans');
+    expect(sanitizeInvoiceSetup({}).titleFont).toBe('sans');
+    expect(resolveInvoiceTitleFont('serif')).toBe('serif');
+    expect(resolveInvoiceTitleFont('comic')).toBe('sans');
+    expect(sanitizeInvoiceSetup({ titleFont: 'serif' }).titleFont).toBe('serif');
+    expect(invoiceSettingsToPdfBranding(sanitizeInvoiceSetup({})).titleFont).toBe('sans');
   });
 
   it('strips branding colours from plain PDF branding', () => {

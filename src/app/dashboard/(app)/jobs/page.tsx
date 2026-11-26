@@ -28,6 +28,7 @@ import {
 } from '@/components/dashboard/DashboardDataTable';
 import { JobListing } from '@/types/ats';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 export default function DashboardJobsPage() {
  const [jobs, setJobs] = useState<JobListing[]>([]);
@@ -134,14 +135,7 @@ export default function DashboardJobsPage() {
  )}
 
  {loading ? (
- <div className="dashboard-surface p-10 sm:p-14">
- <div className="animate-pulse space-y-4 max-w-2xl mx-auto">
- <div className="h-7 bg-neutral-100 rounded-lg w-1/3" />
- <div className="h-4 bg-neutral-100 rounded-lg w-full" />
- <div className="h-4 bg-neutral-100 rounded-lg w-5/6" />
- <div className="h-32 bg-neutral-50 rounded-xl mt-6" />
- </div>
- </div>
+ <PlatformContentLoader />
  ) : jobs.length === 0 ? (
  <DashboardTableCard>
  <DashboardTableEmpty

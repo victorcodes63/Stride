@@ -1,11 +1,17 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useState } from 'react';
 import Link from 'next/link';
-import { BarChart3, Loader2, AlertCircle } from 'lucide-react';
+import { BarChart3,
+  AlertCircle
+} from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type BudgetReport = {
   projectId: string;
@@ -121,10 +127,7 @@ export default function ProjectBudgetContent() {
       ) : null}
 
       {loading ? (
-        <div className="flex items-center justify-center py-16 text-[var(--dash-text-muted)]">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          Loading budget reports…
-        </div>
+        <PlatformContentLoader />
       ) : (
         <div className="grid gap-6 lg:grid-cols-5">
           <div className="lg:col-span-2 space-y-2">

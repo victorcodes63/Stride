@@ -6,6 +6,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { BookOpen, ImagePlus, Loader2, X } from 'lucide-react';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 const CATEGORIES = [
  'Uncategorized',
@@ -137,9 +138,7 @@ export default function EditInsightPage() {
 
  if (loading) {
  return (
- <div className="w-full flex items-center justify-center py-16">
- <Loader2 className="w-8 h-8 text-primary-600 animate-spin" />
- </div>
+ <PlatformContentLoader />
  );
  }
 

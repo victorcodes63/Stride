@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Loader2 } from 'lucide-react';
-
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState } from 'react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import {
@@ -16,6 +18,7 @@ import {
   DashboardTableToolbar,
   DashboardTableViewport,
 } from '@/components/dashboard/DashboardDataTable';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type ScorecardRow = {
   id: string;
@@ -101,11 +104,7 @@ export function ScorecardLibraryContent() {
         </DashboardTableToolbar>
         <DashboardTableViewport>
           {loading ? (
-            <div className="space-y-2 p-4">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="h-12 w-full animate-pulse rounded-lg bg-[var(--dash-surface-muted)]" />
-              ))}
-            </div>
+            <PlatformContentLoader />
           ) : (
             <DashboardTable>
               <thead>

@@ -1,8 +1,15 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { ArrowDownRight, ArrowUpRight, Loader2, RotateCcw } from 'lucide-react';
+import {
+  useCallback,
+  useEffect,
+  useState } from 'react';
+import { ArrowDownRight,
+  ArrowUpRight,
+  RotateCcw
+} from 'lucide-react';
 import { toast } from '@/components/ui/toast';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type LedgerEntry = {
   id: string;
@@ -58,11 +65,7 @@ export function StaffLeaveLedger({ year, userId }: { year: number; userId?: stri
   }, [load]);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center gap-2 py-16 text-sm text-neutral-500">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading ledger…
-      </div>
-    );
+    return <PlatformContentLoader />;
   }
 
   if (!data || data.ledgers.length === 0) {

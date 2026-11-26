@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type QType =
   | 'mcq'
@@ -177,7 +178,7 @@ export default function CareersAssessmentPage() {
     return <Shell><p className="text-center text-sm text-neutral-600">{message}</p></Shell>;
   }
   if (!payload) {
-    return <Shell><p className="text-center text-sm text-neutral-500">Loading assessment…</p></Shell>;
+    return <PlatformContentLoader />;
   }
   if (payload.status === 'expired') {
     return <Shell><h1 className="text-2xl font-semibold text-neutral-900">Assessment closed</h1><p className="mt-2 text-neutral-600">The time limit for this assessment has passed.</p></Shell>;

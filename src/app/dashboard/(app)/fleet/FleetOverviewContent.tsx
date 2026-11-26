@@ -1,8 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import {
+  useEffect,
+  useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, Loader2 } from 'lucide-react';
+import { AlertCircle
+} from 'lucide-react';
 import { ModuleHomeContent } from '@/components/dashboard/module-home/ModuleHomeContent';
 import { DashboardPageSection } from '@/components/dashboard/DashboardPage';
 import {
@@ -13,6 +16,7 @@ import {
 } from '@/components/dashboard/DashboardDataTable';
 import type { FleetTripListRow } from '@/lib/fleet-api';
 import { fleetTripStatusBadgeClass } from '@/lib/fleet-status';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 export default function FleetOverviewContent() {
   const [trips, setTrips] = useState<FleetTripListRow[]>([]);
@@ -69,10 +73,7 @@ export default function FleetOverviewContent() {
             {error}
           </div>
         ) : loading ? (
-          <div className="flex items-center justify-center py-12 text-[var(--dash-text-muted)]">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            Loading trips…
-          </div>
+          <PlatformContentLoader />
         ) : (
           <DashboardTableCard>
             <DashboardTableViewport>

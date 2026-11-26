@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import {
+  useEffect,
+  useState } from 'react';
 import { useParams } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
-
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { CompetencyMeter } from '@/components/performance';
 
 const PERSPECTIVE_LABEL: Record<string, string> = {
@@ -44,17 +45,7 @@ export default function ScorecardDetailPage() {
   }, [params.id]);
 
   if (loading) {
-    return (
-      <DashboardPage>
-        <div className="space-y-4">
-          <div className="h-24 w-full animate-pulse rounded-2xl bg-[var(--dash-surface-muted)]" />
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="h-64 animate-pulse rounded-2xl bg-[var(--dash-surface-muted)]" />
-            <div className="h-64 animate-pulse rounded-2xl bg-[var(--dash-surface-muted)]" />
-          </div>
-        </div>
-      </DashboardPage>
-    );
+    return <PlatformContentLoader />;
   }
 
   if (error || !template) {

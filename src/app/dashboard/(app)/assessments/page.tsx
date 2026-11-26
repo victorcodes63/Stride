@@ -14,6 +14,7 @@ import {
   type BuilderQuestion,
   type BuilderTemplate,
 } from '@/components/dashboard/assessments/builder-types';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type ApiTemplate = {
   id: string;
@@ -176,7 +177,7 @@ function LibraryTab({
 }) {
   const [assignFor, setAssignFor] = useState<string | null>(null);
 
-  if (loading) return <p className="text-sm text-[var(--dash-text-muted)]">Loading…</p>;
+  if (loading) return <PlatformContentLoader />;
 
   return (
     <div className="space-y-4">

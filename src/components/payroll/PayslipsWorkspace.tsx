@@ -23,9 +23,11 @@ import type { PayrollSurfaceConfig } from '@/components/payroll/PayrollWorkspace
 import { PayrollSubnav } from '@/components/payroll/PayrollSubnav';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { DashboardStatCard, DashboardStatGrid } from '@/components/dashboard/DashboardStatGrid';
 import { DashboardEmptyState } from '@/components/dashboard/DashboardAsyncState';
 import { dashStatusChip, type DashStatusTone } from '@/lib/dashboard-status-chips';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 interface PayrollRecord {
   id: string;
@@ -87,13 +89,7 @@ function initials(name: string): string {
 export function PayslipsWorkspace({ config }: { config: PayrollSurfaceConfig }) {
   return (
     <Suspense
-      fallback={
-        <div className="p-8 animate-pulse">
-          <div className="h-6 bg-neutral-200 rounded w-1/3 mb-4" />
-          <div className="h-4 bg-neutral-100 rounded w-full mb-2" />
-          <div className="h-4 bg-neutral-100 rounded w-5/6" />
-        </div>
-      }
+      fallback={<PlatformContentLoader />}
     >
       {config.mode === 'outsourcing' ? (
         <OutsourcingPayslipsWorkspace config={config} />
@@ -551,10 +547,7 @@ function PayslipsContent({ config, client }: { config: PayrollSurfaceConfig; cli
       ) : null}
 
       {loading ? (
-        <div className="animate-pulse space-y-3">
-          <div className="h-24 rounded-2xl bg-neutral-100" />
-          <div className="h-72 rounded-2xl bg-neutral-100" />
-        </div>
+        <PlatformContentLoader />
       ) : payrolls.length === 0 ? (
         <div className="dashboard-surface shadow-sm">
           <DashboardEmptyState
@@ -730,10 +723,7 @@ function PayslipsContent({ config, client }: { config: PayrollSurfaceConfig; cli
                 </div>
                 <div className="relative min-h-0 w-full flex-1 overflow-hidden rounded-2xl border border-[var(--dash-border)] bg-neutral-100 shadow-sm">
                   {previewLoading ? (
-                    <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-neutral-600">
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                      Loading PDF…
-                    </div>
+                    <PlatformContentLoader />
                   ) : null}
                   {previewError ? (
                     <div className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-amber-800">

@@ -29,6 +29,7 @@ import {
 } from '@/lib/outsourcing-client';
 import { withOutsourcingClientQuery } from '@/lib/outsourcing-client-context';
 import { PayslipDomainCard } from '@/components/outsourcing/PayslipDomainCard';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 interface Department {
   id: string;
@@ -248,15 +249,7 @@ export default function ClientDetailView({ clientId }: ClientDetailViewProps) {
   };
 
   if (loading || !client) {
-    return (
-      <div className="w-full min-w-0">
-        <div className="animate-pulse space-y-4">
-          <div className="h-6 bg-neutral-200 rounded w-1/3" />
-          <div className="h-10 bg-neutral-100 rounded w-full" />
-          <div className="h-10 bg-neutral-100 rounded w-full" />
-        </div>
-      </div>
-    );
+    return <PlatformContentLoader />;
   }
 
   const departmentCount = departments.length;

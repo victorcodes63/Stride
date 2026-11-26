@@ -28,6 +28,7 @@ import { DashboardPagination } from '@/components/dashboard/DashboardPagination'
 import { ExportButton } from '@/components/dashboard/ExportButton';
 import { DashboardStatGrid, DashboardStatCard } from '@/components/dashboard/DashboardStatGrid';
 import { DashboardAsyncState, DashboardEmptyState } from '@/components/dashboard/DashboardAsyncState';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { StrideSelect } from '@/components/ui/stride-select';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { toast } from '@/components/ui/toast';
@@ -934,11 +935,7 @@ function AnnouncementDetailDrawer({
       }
     >
       {isLoading ? (
-        <div className="space-y-3">
-          <div className="h-4 w-1/2 animate-pulse rounded bg-neutral-100" />
-          <div className="h-4 w-full animate-pulse rounded bg-neutral-100" />
-          <div className="h-4 w-5/6 animate-pulse rounded bg-neutral-100" />
-        </div>
+        <PlatformContentLoader />
       ) : isError ? (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {error instanceof ApiError ? error.message : 'Failed to load announcement.'}

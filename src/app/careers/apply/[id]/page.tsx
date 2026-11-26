@@ -12,6 +12,7 @@ import {
 import { prepareJobItemContent, sanitizeAndScopeJobSection } from '@/lib/sanitize-html';
 import Link from 'next/link';
 import { usePublicBrand } from '@/components/BrandProvider';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 function hasSectionContent(raw: unknown): boolean {
   if (typeof raw === 'string') return raw.replace(/<[^>]+>/g, '').trim().length > 0;
@@ -79,24 +80,7 @@ export default function JobApplicationPage() {
   };
 
   if (loading) {
-    return (
-      <main className="min-h-screen min-w-0 overflow-x-hidden bg-pub-surface">
-        <div className="pt-8 pb-20">
-          <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
-            <div className="max-w-2xl mx-auto">
-              <div className="animate-pulse space-y-6">
-                <div className="h-4 bg-pub-border rounded w-32" />
-                <div className="pub-card p-8">
-                  <div className="h-8 bg-pub-border rounded w-3/4 mb-4" />
-                  <div className="h-4 bg-pub-surface-muted rounded w-1/2 mb-2" />
-                  <div className="h-4 bg-pub-surface-muted rounded w-2/5" />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </main>
-    );
+    return <PlatformContentLoader />;
   }
 
   if (!job) {

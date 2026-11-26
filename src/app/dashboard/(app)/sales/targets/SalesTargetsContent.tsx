@@ -8,6 +8,7 @@ import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader'
 import { DashboardStatGrid, DashboardMetricCard } from '@/components/dashboard/DashboardStatGrid';
 import { SalesEmptyState } from '@/components/dashboard/sales';
 import { DASHBOARD_SURFACE_CLASS } from '@/lib/dashboard-layout';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { StrideSelect } from '@/components/ui/stride-select';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { toast } from '@/components/ui/toast';
@@ -158,14 +159,7 @@ export default function SalesTargetsContent() {
       ) : null}
 
       {loading ? (
-        <div className="space-y-4">
-          <div className="grid gap-3 grid-cols-1 sm:grid-cols-3">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className={`${DASHBOARD_SURFACE_CLASS} h-24 animate-pulse`} />
-            ))}
-          </div>
-          <div className={`${DASHBOARD_SURFACE_CLASS} h-72 animate-pulse`} />
-        </div>
+        <PlatformContentLoader />
       ) : targets.length === 0 ? (
         <SalesEmptyState
           icon={Target}

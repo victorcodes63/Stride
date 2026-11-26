@@ -7,6 +7,7 @@ import { employeesSurfaceFromPathname } from '@/lib/employees-surface';
 import { Download, FileText, Pencil, Plus, Shield, Trash2, X } from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { StrideSelect } from '@/components/ui/stride-select';
 
 const inputClass =
@@ -344,15 +345,7 @@ export default function EditEmployeePage() {
 
  if (!id) return null;
  if (loading) {
- return (
- <DashboardPage>
- <div className="animate-pulse space-y-4 w-full">
- <div className="h-6 bg-neutral-200 rounded w-1/3" />
- <div className="h-10 bg-neutral-100 rounded w-full" />
- <div className="h-10 bg-neutral-100 rounded w-full" />
- </div>
- </DashboardPage>
- );
+ return <PlatformContentLoader />;
  }
 
  return (
@@ -612,7 +605,7 @@ export default function EditEmployeePage() {
  ) : null}
 
  {documentsLoading ? (
- <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4 text-sm text-neutral-600">Loading documents...</div>
+ <PlatformContentLoader />
  ) : groupedDocuments.length === 0 ? (
  <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50/70 px-6 py-10 text-center">
  <FileText className="mx-auto mb-3 h-12 w-12 text-neutral-400" />

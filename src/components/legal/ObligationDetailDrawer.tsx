@@ -20,6 +20,7 @@ import { StrideSelect } from '@/components/ui/stride-select';
 import { LegalStatusBadge, PriorityBadge } from '@/components/legal/LegalBadges';
 import { CATEGORY_LABEL } from '@/lib/legal/constants';
 import type { ObligationDetail, ObligationEvent, ObligationOwner } from './ObligationTypes';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 const EVENT_LABEL: Record<ObligationEvent['type'], string> = {
   created: 'Created',
@@ -158,9 +159,7 @@ export function ObligationDetailDrawer({
       }
     >
       {loading || !detail ? (
-        <div className="flex items-center justify-center gap-2 py-16 text-sm text-neutral-500">
-          <Loader2 className="h-5 w-5 animate-spin" /> Loading…
-        </div>
+        <PlatformContentLoader />
       ) : (
         <div className="space-y-6">
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">

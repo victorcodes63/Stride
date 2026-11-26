@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { PublicDocumentShell } from '@/components/public/PublicDocumentShell';
 import { StrideButton } from '@/components/ui/stride-button';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type InterviewRespondShellProps = {
   title: string;
@@ -25,14 +26,7 @@ export function InterviewRespondShell({
   footer,
 }: InterviewRespondShellProps) {
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-pub-surface-muted px-5 font-pub">
-        <div className="text-center">
-          <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-2 border-pub-border border-t-pub-primary" />
-          <p className="text-sm text-pub-ink-muted">Loading…</p>
-        </div>
-      </div>
-    );
+    return <PlatformContentLoader />;
   }
 
   if (done) {

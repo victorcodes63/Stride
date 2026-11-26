@@ -18,12 +18,19 @@ import {
   type InvoiceSetupSettings,
   type InvoiceSetupSnapshot,
 } from '@/lib/invoice-setup-shared';
+import {
+  COMPANY_SETUP_SETTINGS_KEY,
+  DEFAULT_COMPANY_SETUP,
+  sanitizeCompanySetup,
+} from '@/lib/company-setup';
 
 export {
   DEFAULT_INVOICE_PANEL_BACKGROUND,
   DEFAULT_INVOICE_SETUP,
   resolveInvoicePanelBackground,
   resolveInvoicePrimaryColor,
+  resolveInvoiceStyle,
+  resolveInvoiceTitleFont,
   resolveLetterheadModeForStyle,
   sanitizeInvoicePrimaryColor,
   sanitizeInvoiceSetup,
@@ -33,44 +40,43 @@ export {
   type InvoiceSetupSettings,
   type InvoiceSetupSnapshot,
   type InvoiceStyle,
+  type InvoiceTitleFont,
 } from '@/lib/invoice-setup-shared';
 
 export const INVOICE_SETUP_SETTINGS_KEY = 'accounts.invoice.setup';
+
+export async function loadRawInvoiceSetupSettingsFromTx(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+): Promise<InvoiceSetupSettings> {
+  const row = await tx.systemSetting.findUnique({
+    where: systemSettingWhere(organizationId, INVOICE_SETUP_SETTINGS_KEY),
+  });
+  return row ? sanitizeInvoiceSetup(row.value) : { ...DEFAULT_INVOICE_SETUP };
+}
 
 export async function loadRawInvoiceSetupSettings(
   organizationId: string,
 ): Promise<InvoiceSetupSettings> {
   if (!process.env.DATABASE_URL) return { ...DEFAULT_INVOICE_SETUP };
   try {
-    return await withOrgContext(organizationId, async (tx) => {
-      const row = await tx.systemSetting.findUnique({
-        where: systemSettingWhere(organizationId, INVOICE_SETUP_SETTINGS_KEY),
-      });
-      return row ? sanitizeInvoiceSetup(row.value) : { ...DEFAULT_INVOICE_SETUP };
-    });
-  } catch {
+    return await withOrgContext(organizationId, (tx) =>
+      loadRawInvoiceSetupSettingsFromTx(tx, organizationId),
+    );
+  } catch (error) {
+    console.warn(
+      '[invoice-setup] Failed to load settings; using plain defaults:',
+      error instanceof Error ? error.message : 'unknown error',
+    );
     return { ...DEFAULT_INVOICE_SETUP };
   }
 }
 
-/** Fill empty invoice fields from company setup / org name (legacy migration only). */
-export async function resolveInvoiceIdentity(
-  organizationId: string,
+function applyInvoiceIdentityFallbacks(
   settings: InvoiceSetupSettings,
-): Promise<InvoiceSetupSettings> {
-  const { loadCompanySetupSettingsForOrg } = await import('@/lib/company-setup');
-  const [company, org] = await Promise.all([
-    loadCompanySetupSettingsForOrg(organizationId),
-    withOrgContext(organizationId, (tx) =>
-      tx.organization.findUnique({
-        where: { id: organizationId },
-        select: { name: true },
-      }),
-    ),
-  ]);
-  const brand = resolvePublicBrand(company);
-  const orgName = org?.name?.trim() ?? '';
-
+  brand: ReturnType<typeof resolvePublicBrand>,
+  orgName: string,
+): InvoiceSetupSettings {
   return {
     ...settings,
     invoiceLegalName: settings.invoiceLegalName || brand.payslipLegalName || brand.orgName || orgName,
@@ -85,6 +91,38 @@ export async function resolveInvoiceIdentity(
     headerBackgroundColor: settings.headerBackgroundColor,
     panelBackgroundColor: settings.panelBackgroundColor,
   };
+}
+
+export async function resolveInvoiceIdentityFromTx(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  settings: InvoiceSetupSettings,
+): Promise<InvoiceSetupSettings> {
+  const [companyRow, org] = await Promise.all([
+    tx.systemSetting.findUnique({
+      where: systemSettingWhere(organizationId, COMPANY_SETUP_SETTINGS_KEY),
+    }),
+    tx.organization.findUnique({
+      where: { id: organizationId },
+      select: { name: true },
+    }),
+  ]);
+  const company = companyRow ? sanitizeCompanySetup(companyRow.value) : { ...DEFAULT_COMPANY_SETUP };
+  const brand = resolvePublicBrand(company);
+  return applyInvoiceIdentityFallbacks(settings, brand, org?.name?.trim() ?? '');
+}
+
+/** Fill empty invoice fields from company setup / org name (legacy migration only). */
+export async function resolveInvoiceIdentity(
+  organizationId: string,
+  settings: InvoiceSetupSettings,
+): Promise<InvoiceSetupSettings> {
+  if (!process.env.DATABASE_URL) {
+    return applyInvoiceIdentityFallbacks(settings, resolvePublicBrand(DEFAULT_COMPANY_SETUP), '');
+  }
+  return withOrgContext(organizationId, (tx) =>
+    resolveInvoiceIdentityFromTx(tx, organizationId, settings),
+  );
 }
 
 export function invoiceSettingsToPdfBranding(settings: InvoiceSetupSettings): InvoicePdfBranding {
@@ -105,6 +143,7 @@ export function invoiceSettingsToPdfBranding(settings: InvoiceSetupSettings): In
     vatPin: settings.vatPin.trim(),
     letterheadMode,
     invoiceStyle,
+    titleFont: settings.titleFont,
   };
 }
 
@@ -138,6 +177,15 @@ export async function persistInvoiceSetupSettings(
   });
 }
 
+export async function resolveInvoicePdfBrandingFromTx(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+): Promise<InvoicePdfBranding> {
+  const stored = await loadRawInvoiceSetupSettingsFromTx(tx, organizationId);
+  const settings = await resolveInvoiceIdentityFromTx(tx, organizationId, stored);
+  return invoiceSettingsToPdfBranding(settings);
+}
+
 export async function resolveInvoicePdfBranding(
   organizationId: string,
 ): Promise<InvoicePdfBranding> {
@@ -155,7 +203,7 @@ export function buildInvoiceSetupChecklist(input: {
   const hasVatPin = Boolean(branding.vatPin.trim());
   const hasPaymentAccount = paymentAccountCount > 0;
   const embeddedReady =
-    branding.invoiceStyle !== 'branded' || branding.hasCustomLogo;
+    branding.invoiceStyle === 'plain' || branding.hasCustomLogo;
 
   return [
     {
@@ -205,11 +253,15 @@ export function buildInvoiceSetupChecklist(input: {
       label: 'Invoice style',
       ok: embeddedReady,
       detail:
-        branding.invoiceStyle === 'branded'
+        branding.invoiceStyle === 'letterhead'
           ? branding.hasCustomLogo
-            ? 'Branded PDF with embedded logo'
-            : 'Branded PDF — upload a logo to complete setup'
-          : 'Plain PDF — grey lines only, space for pre-printed letterhead',
+            ? 'Letterhead PDF with logo and contact block'
+            : 'Letterhead PDF — upload a logo to complete setup'
+          : branding.invoiceStyle === 'branded'
+            ? branding.hasCustomLogo
+              ? 'Branded PDF with embedded logo'
+              : 'Branded PDF — upload a logo to complete setup'
+            : 'Plain PDF — grey lines only, space for pre-printed letterhead',
       anchor: 'pdf-options',
     },
     {

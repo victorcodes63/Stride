@@ -1,7 +1,17 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { Network, Loader2, AlertCircle, ChevronDown, ChevronRight, User, Users, Building2 } from 'lucide-react';
+import {
+  useCallback,
+  useEffect,
+  useState } from 'react';
+import { Network,
+  AlertCircle,
+  ChevronDown,
+  ChevronRight,
+  User,
+  Users,
+  Building2
+} from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { DashboardStatCard, DashboardStatGrid } from '@/components/dashboard/DashboardStatGrid';
@@ -9,6 +19,7 @@ import { DashboardTableToolbar } from '@/components/dashboard/DashboardDataTable
 import { dashboardFilterInputClass } from '@/components/dashboard/DashboardFilterBar';
 import { dashboardAvatarClass, dashboardInitials } from '@/lib/dashboard-avatar-palette';
 import { motion, AnimatePresence } from 'framer-motion';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type OrgEmployee = {
  id: string;
@@ -180,9 +191,7 @@ export default function OrgChartContent() {
 
  <div className="border-t border-[var(--dash-border-subtle)] p-4 sm:p-5">
  {loading && (
- <div className="flex items-center justify-center gap-2 py-12 text-[var(--dash-text-muted)]">
- <Loader2 className="h-5 w-5 animate-spin" /> Loading…
- </div>
+ <PlatformContentLoader />
  )}
  {!loading && error && (
  <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex gap-3 items-start dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">

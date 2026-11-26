@@ -27,6 +27,7 @@ import {
   DashboardTableMeta,
   DashboardTableViewport,
 } from '@/components/dashboard/DashboardDataTable';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 /**
  * A payroll surface.
@@ -325,7 +326,7 @@ function ColumnPickerMenu({
 
 export function PayrollWorkspace({ config }: { config: PayrollSurfaceConfig }) {
  return (
-  <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-neutral-100" />}>
+  <Suspense fallback={<PlatformContentLoader />}>
    {config.mode === 'outsourcing' ? (
     <OutsourcingPayrollWorkspace config={config} />
    ) : (
@@ -1641,11 +1642,7 @@ function PayrollWorkspaceInner({
  }
  />
  {loading ? (
- <div className="p-8 animate-pulse">
- <div className="h-4 bg-neutral-100 rounded w-full mb-4" />
- <div className="h-4 bg-neutral-100 rounded w-5/6 mb-4" />
- <div className="h-4 bg-neutral-100 rounded w-4/6" />
- </div>
+ <PlatformContentLoader />
  ) : payrolls.length === 0 ? (
  <DashboardEmptyState
  icon={Banknote}

@@ -1,13 +1,10 @@
 import { Suspense } from 'react';
 import { getLoginWelcomeCopy } from '@/lib/get-login-welcome-copy';
 import { StaffLoginWithSearchParams } from './StaffLoginPageClient';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 function LoginFallback() {
- return (
- <div className="flex min-h-screen items-center justify-center bg-[var(--sc-ink)]">
- <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-[var(--sc-coral)]" />
- </div>
- );
+ return <PlatformContentLoader />;
 }
 
 export default async function StaffLoginPage() {

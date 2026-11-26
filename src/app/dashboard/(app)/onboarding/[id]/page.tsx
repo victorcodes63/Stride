@@ -11,6 +11,7 @@ import { deriveOffboardingCheckpointState } from '@/lib/onboarding-checkpoints';
 import { WorkflowProgressRing, type ProgressRingTone } from '@/components/onboarding/WorkflowProgressRing';
 import { WorkflowOwners, type WorkflowOwner } from '@/components/onboarding/WorkflowOwners';
 import { WorkflowTimeline, type TimelineTask } from '@/components/onboarding/WorkflowTimeline';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 function workflowStatusTone(status: string): DashStatusTone {
   if (status === 'COMPLETED') return 'success';
@@ -160,14 +161,7 @@ export default function OnboardingDetailPage() {
   }, [data?.tasks]);
 
   if (loading) {
-    return (
-      <DashboardPage>
-        <div className="flex items-center gap-2 py-16 text-sm text-neutral-500">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading workflow…
-        </div>
-      </DashboardPage>
-    );
+    return <PlatformContentLoader />;
   }
 
   if (!data) {

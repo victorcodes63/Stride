@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Scale, Loader2, AlertCircle, Building2, Wallet, ChevronDown, ChevronRight, Mail, CheckCircle2 } from 'lucide-react';
+import { Scale, AlertCircle, Building2, Wallet, ChevronDown, ChevronRight, Mail, CheckCircle2 } from 'lucide-react';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { motion, AnimatePresence } from 'framer-motion';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
@@ -361,11 +362,7 @@ export default function AccountsStatementsPage() {
         <AgeingSummaryTable ageing={ageingSummary} currency="KES" />
       )}
 
-      {loading && (
-        <div className="flex items-center gap-2 text-neutral-600 py-12 justify-center">
-          <Loader2 className="w-5 h-5 animate-spin" /> Loading statements…
-        </div>
-      )}
+      {loading && <PlatformContentLoader />}
 
       {!loading && error && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex gap-3 items-start">

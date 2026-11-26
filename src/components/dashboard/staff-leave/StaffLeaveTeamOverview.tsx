@@ -1,7 +1,8 @@
 'use client';
 
 import { Fragment, useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Download, Loader2, Search } from 'lucide-react';
+import { ChevronDown, ChevronRight, Download, Search } from 'lucide-react';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { STAFF_USER_TYPE_LABELS } from '@/lib/staff-permissions';
 import type { StaffUserType } from '@/types/dashboard';
 import { StrideSelect } from '@/components/ui/stride-select';
@@ -260,9 +261,7 @@ export function StaffLeaveTeamOverview({ data }: Props) {
                       <tr className="border-t border-neutral-50 bg-neutral-50/40">
                         <td colSpan={7} className="px-4 py-4">
                           {detail === 'loading' || detail === undefined ? (
-                            <div className="flex items-center gap-2 py-6 text-sm text-neutral-500">
-                              <Loader2 className="h-4 w-4 animate-spin" /> Loading leave detail…
-                            </div>
+                            <PlatformContentLoader />
                           ) : detail === 'error' ? (
                             <div className="py-6 text-sm text-red-600">
                               Could not load detail.{' '}

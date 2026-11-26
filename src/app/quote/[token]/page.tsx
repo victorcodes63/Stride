@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { PublicDocumentShell } from '@/components/public/PublicDocumentShell';
 import { StrideButton } from '@/components/ui/stride-button';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type QuoteInfo = {
   valid: boolean;
@@ -94,14 +95,7 @@ export default function QuoteAcceptPage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-pub-surface-muted px-5 font-pub">
-        <div className="text-center">
-          <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-2 border-pub-border border-t-pub-primary" />
-          <p className="text-sm text-pub-ink-muted">Loading quote…</p>
-        </div>
-      </div>
-    );
+    return <PlatformContentLoader />;
   }
 
   if (done) {

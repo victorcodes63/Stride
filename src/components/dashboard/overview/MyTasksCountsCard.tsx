@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Circle, ClipboardList, Loader2 } from 'lucide-react';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import type { StaffTask } from '@/components/staff-tasks/types';
 import {
   formatDue,
@@ -186,9 +187,7 @@ export function MyTasksCountsCard() {
 
       <div className="flex min-h-0 flex-1 flex-col px-2 py-1.5 sm:px-3">
         {loading ? (
-          <div className="flex flex-1 items-center justify-center gap-2 py-8 text-sm text-[var(--dash-text-muted)]">
-            <Loader2 className="h-4 w-4 animate-spin" /> Loading tasks…
-          </div>
+          <PlatformContentLoader />
         ) : error ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 px-3 py-8 text-center">
             <p className="text-sm text-rose-600 dark:text-rose-300">{error}</p>

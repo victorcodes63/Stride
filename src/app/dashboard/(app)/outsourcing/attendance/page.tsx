@@ -2,10 +2,11 @@
 
 import { Suspense } from 'react';
 import { EmployeeAttendancePanel } from '@/components/dashboard/attendance/EmployeeAttendancePanel';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 export default function OutsourcingAttendancePage() {
   return (
-    <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-neutral-100" />}>
+    <Suspense fallback={<PlatformContentLoader />}>
       <EmployeeAttendancePanel />
     </Suspense>
   );

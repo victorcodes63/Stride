@@ -7,6 +7,7 @@ import { BadgeCheck, Bell, Loader2 } from 'lucide-react';
 import { DashboardPage, DashboardPageSection } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { useDashboardSession } from '@/contexts/dashboard-session';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type NotificationItem = {
   id: string;
@@ -233,10 +234,7 @@ export function DashboardNotificationsContent() {
         }
       >
         {loading ? (
-          <div className="flex items-center justify-center py-16 text-[var(--dash-text-muted)]">
-            <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
-            <span className="sr-only">Loading notifications</span>
-          </div>
+          <PlatformContentLoader />
         ) : notifications.length === 0 ? (
           <div className="dashboard-panel flex flex-col items-center justify-center px-6 py-14 text-center">
             <span className="dash-icon-well flex h-12 w-12 items-center justify-center rounded-xl">

@@ -20,6 +20,7 @@ import {
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type ShiftPattern = {
  id: string;
@@ -330,9 +331,7 @@ export default function EssShiftsPage() {
  {activeTab === 'shifts' && (
  <div className="space-y-4">
  {loading ? (
- <div className="flex justify-center py-16">
- <Loader2 className="h-8 w-8 animate-spin text-primary-600" />
- </div>
+ <PlatformContentLoader />
  ) : (
  <>
  <div className="flex justify-between items-center">
@@ -403,9 +402,7 @@ export default function EssShiftsPage() {
  {activeTab === 'departments' && (
  <div className="space-y-4">
  {loading ? (
- <div className="flex justify-center py-16">
- <Loader2 className="h-8 w-8 animate-spin text-primary-600" />
- </div>
+ <PlatformContentLoader />
  ) : (
  <>
  <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">

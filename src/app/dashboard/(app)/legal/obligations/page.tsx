@@ -1,6 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
@@ -9,13 +13,13 @@ import {
   ArrowUpDown,
   BadgeCheck,
   FileSignature,
-  Loader2,
   Paperclip,
   Plus,
-  Scale,
+  Scale
 } from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { DashboardStatCard, DashboardStatGrid } from '@/components/dashboard/DashboardStatGrid';
 import {
   DashboardTable,
@@ -498,10 +502,8 @@ export default function LegalObligationsPage() {
             <tbody className="divide-y divide-neutral-100">
               {loading && records.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-neutral-500">
-                    <span className="inline-flex items-center gap-2">
-                      <Loader2 className="h-4 w-4 animate-spin" /> Loading obligations…
-                    </span>
+                  <td colSpan={7}>
+                    <PlatformContentLoader />
                   </td>
                 </tr>
               ) : records.length === 0 ? (

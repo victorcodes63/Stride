@@ -8,6 +8,7 @@ import { EssPageHeader } from '@/components/ess/EssPageHeader';
 import { EssStatusPill } from '@/components/ess/EssStatusPill';
 import { ratingLabel } from '@/lib/performance/rating-label';
 import { RatingInput, ScoreBadge, SelfVsManagerBars, type ComparisonRow } from '@/components/performance';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type ReviewDetail = {
   id: string;
@@ -138,13 +139,7 @@ export default function EssTeamPerformanceReviewPage() {
   }, [review, goals, goalScores, ratings, canEdit]);
 
   if (loading) {
-    return (
-      <div className="space-y-4">
-        <div className="h-16 animate-pulse rounded-2xl bg-[var(--dash-surface-muted)]" />
-        <div className="h-40 animate-pulse rounded-2xl bg-[var(--dash-surface-muted)]" />
-        <div className="h-64 animate-pulse rounded-2xl bg-[var(--dash-surface-muted)]" />
-      </div>
-    );
+    return <PlatformContentLoader />;
   }
 
   if (!review) {

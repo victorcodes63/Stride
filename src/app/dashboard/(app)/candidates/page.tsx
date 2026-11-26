@@ -41,6 +41,7 @@ import type { CandidateListItem } from '@/types/dashboard';
 import type { CandidateWithDetails } from '@/app/api/candidates/[id]/route';
 import { WorkExperienceTab, EducationTab, CertificationsTab } from '@/components/dashboard/CandidateDetailTabs';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 const filterInputClass = dashboardFilterSelectClass;
 
@@ -626,9 +627,7 @@ export default function DashboardCandidatesPage() {
  </div>
  <div className="flex-1 overflow-y-auto p-5">
  {loadingDetails ? (
- <div className="flex items-center justify-center py-16">
- <Loader2 className="w-8 h-8 text-primary-600 animate-spin" />
- </div>
+ <PlatformContentLoader />
  ) : detailTab === 'general' && details ? (
  <div className="space-y-5">
  <div>

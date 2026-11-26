@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, GripVertical, Loader2, RotateCcw } from 'lucide-rea
 import { useDashboardModuleOrder } from '@/contexts/dashboard-module-order';
 import type { DashboardModuleDomainId } from '@/lib/dashboard-module-domains';
 import { domainReadinessDotClass } from '@/lib/dashboard-nav-readiness';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 export function ModuleOrderSettings() {
   const { visibleDomains, isCustom, loading, moveModule, resetModuleOrder } = useDashboardModuleOrder();
@@ -69,9 +70,7 @@ export function ModuleOrderSettings() {
       ) : null}
 
       {loading ? (
-        <div className="flex items-center justify-center py-10 text-neutral-500">
-          <Loader2 className="h-5 w-5 animate-spin" />
-        </div>
+        <PlatformContentLoader />
       ) : (
         <ol className="space-y-2">
           {visibleDomains.map((domain, index) => {

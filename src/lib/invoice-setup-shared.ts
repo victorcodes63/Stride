@@ -7,13 +7,21 @@ import { DEFAULT_PRIMARY_COLOR, isValidHexColor, sanitizeHexColor } from '@/lib/
 
 export type InvoiceLetterheadMode = 'preprinted' | 'embedded_logo';
 
-/** Plain = monochrome grey layout with letterhead top padding; branded = logo + optional colours. */
-export type InvoiceStyle = 'plain' | 'branded';
+/**
+ * Plain = monochrome grey layout with letterhead top padding; branded = logo + optional colours;
+ * letterhead = logo + contact block on white paper, accent rules (no colour bands).
+ */
+export type InvoiceStyle = 'plain' | 'branded' | 'letterhead';
+
+/** Display typeface on letterhead PDFs. `sans` is Plus Jakarta Sans; `serif` is Times. */
+export type InvoiceTitleFont = 'sans' | 'serif';
 
 export type InvoiceSetupSettings = {
   /** Preferred PDF layout style (plain letterhead-friendly vs branded with logo). */
   invoiceStyle: InvoiceStyle;
   letterheadMode: InvoiceLetterheadMode;
+  /** Letterhead title / wordmark / totals. Default is Plus Jakarta Sans. */
+  titleFont: InvoiceTitleFont;
   vatPin: string;
   invoiceLegalName: string;
   logoSrc: string;
@@ -31,6 +39,7 @@ export type InvoiceSetupSettings = {
 export const DEFAULT_INVOICE_SETUP: InvoiceSetupSettings = {
   invoiceStyle: 'plain',
   letterheadMode: 'preprinted',
+  titleFont: 'sans',
   vatPin: '',
   invoiceLegalName: '',
   logoSrc: '',
@@ -57,6 +66,7 @@ export type InvoicePdfBranding = {
   vatPin: string;
   letterheadMode: InvoiceLetterheadMode;
   invoiceStyle: InvoiceStyle;
+  titleFont: InvoiceTitleFont;
 };
 
 export type InvoiceSetupCheckItem = {
@@ -99,9 +109,23 @@ function parseLetterheadMode(v: unknown): InvoiceLetterheadMode {
   return v === 'embedded_logo' ? 'embedded_logo' : 'preprinted';
 }
 
-function parseInvoiceStyle(v: unknown, letterheadMode: InvoiceLetterheadMode): InvoiceStyle {
-  if (v === 'plain' || v === 'branded') return v;
+/** Prefer an explicit style; otherwise treat embedded-logo tenants as branded (not plain). */
+export function resolveInvoiceStyle(
+  invoiceStyle: unknown,
+  letterheadMode: InvoiceLetterheadMode = 'preprinted',
+): InvoiceStyle {
+  if (invoiceStyle === 'plain' || invoiceStyle === 'branded' || invoiceStyle === 'letterhead') {
+    return invoiceStyle;
+  }
   return letterheadMode === 'embedded_logo' ? 'branded' : 'plain';
+}
+
+function parseInvoiceStyle(v: unknown, letterheadMode: InvoiceLetterheadMode): InvoiceStyle {
+  return resolveInvoiceStyle(v, letterheadMode);
+}
+
+export function resolveInvoiceTitleFont(value: unknown): InvoiceTitleFont {
+  return value === 'serif' ? 'serif' : 'sans';
 }
 
 /** Keep letterhead mode aligned with the selected invoice style. */
@@ -110,19 +134,28 @@ export function resolveLetterheadModeForStyle(
   letterheadMode: InvoiceLetterheadMode,
 ): InvoiceLetterheadMode {
   if (invoiceStyle === 'plain') return 'preprinted';
-  if (invoiceStyle === 'branded') return 'embedded_logo';
+  if (invoiceStyle === 'branded' || invoiceStyle === 'letterhead') return 'embedded_logo';
   return letterheadMode;
 }
 
 export function sanitizeInvoiceSetup(raw: unknown): InvoiceSetupSettings {
   const d = DEFAULT_INVOICE_SETUP;
-  if (!raw || typeof raw !== 'object') return { ...d };
-  const o = raw as Record<string, unknown>;
+  let parsed: unknown = raw;
+  if (typeof parsed === 'string') {
+    try {
+      parsed = JSON.parse(parsed) as unknown;
+    } catch {
+      return { ...d };
+    }
+  }
+  if (!parsed || typeof parsed !== 'object') return { ...d };
+  const o = parsed as Record<string, unknown>;
   const letterheadMode = parseLetterheadMode(o.letterheadMode);
   const invoiceStyle = parseInvoiceStyle(o.invoiceStyle, letterheadMode);
   return {
     invoiceStyle,
     letterheadMode: resolveLetterheadModeForStyle(invoiceStyle, letterheadMode),
+    titleFont: resolveInvoiceTitleFont(o.titleFont),
     vatPin: str(o.vatPin),
     invoiceLegalName: str(o.invoiceLegalName),
     logoSrc: str(o.logoSrc),

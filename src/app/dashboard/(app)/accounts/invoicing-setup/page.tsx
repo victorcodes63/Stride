@@ -15,6 +15,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { DEFAULT_BRAND_LOGO_SRC } from '@/lib/brand-constants';
 import { isValidHexColor } from '@/lib/brand-theme';
@@ -22,6 +23,7 @@ import type {
   InvoiceSetupSettings,
   InvoiceSetupSnapshot,
   InvoiceStyle,
+  InvoiceTitleFont,
 } from '@/lib/invoice-setup-shared';
 import { resolveLetterheadModeForStyle } from '@/lib/invoice-setup-shared';
 
@@ -99,7 +101,7 @@ function InvoicingSetupPageInner() {
   };
 
   const ensureBrandedForLogo = (current: InvoiceSetupSettings): InvoiceSetupSettings => {
-    if (current.invoiceStyle === 'branded') return current;
+    if (current.invoiceStyle === 'branded' || current.invoiceStyle === 'letterhead') return current;
     return {
       ...current,
       invoiceStyle: 'branded',
@@ -160,7 +162,7 @@ function InvoicingSetupPageInner() {
     ? form!.primaryColor
     : accentFallback
   ).toLowerCase();
-  const isBranded = form?.invoiceStyle === 'branded';
+  const isBranded = form?.invoiceStyle === 'branded' || form?.invoiceStyle === 'letterhead';
 
   return (
     <DashboardPage>
@@ -206,10 +208,7 @@ function InvoicingSetupPageInner() {
       )}
 
       {loading ? (
-        <div className="flex items-center gap-2 text-sm text-neutral-600 py-12 justify-center">
-          <Loader2 className="h-5 w-5 animate-spin" />
-          Loading invoicing setup…
-        </div>
+        <PlatformContentLoader />
       ) : snapshot && form ? (
         <div className="space-y-6">
           <section className="dashboard-surface p-5 shadow-sm">
@@ -273,9 +272,15 @@ function InvoicingSetupPageInner() {
 
             <div className="mb-6 max-w-3xl">
               <label className="block text-sm font-medium text-neutral-800 mb-2">Invoice style</label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {(
                   [
+                    {
+                      value: 'letterhead' as InvoiceStyle,
+                      title: 'Letterhead',
+                      description:
+                        'Logo and contact details at the top, accent rules. Made for plain white paper.',
+                    },
                     {
                       value: 'branded' as InvoiceStyle,
                       title: 'Branded',
@@ -319,6 +324,55 @@ function InvoicingSetupPageInner() {
                 ))}
               </div>
             </div>
+
+            {form.invoiceStyle === 'letterhead' ? (
+              <div className="mb-6 max-w-3xl">
+                <label className="block text-sm font-medium text-neutral-800 mb-2">Typeface</label>
+                <p className="text-sm text-neutral-600 mb-3">
+                  Used for the document title, company name when there is no logo, and the total.
+                  Body text is always Plus Jakarta Sans, matching the rest of Stride.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {(
+                    [
+                      {
+                        value: 'sans' as InvoiceTitleFont,
+                        title: 'Plus Jakarta Sans',
+                        sample: 'Invoice',
+                        sampleClass: 'font-sans',
+                        description: 'The Stride product typeface — default for invoices.',
+                      },
+                      {
+                        value: 'serif' as InvoiceTitleFont,
+                        title: 'Serif',
+                        sample: 'Invoice',
+                        sampleClass: 'font-serif',
+                        description: 'Times — traditional letterhead look.',
+                      },
+                    ] as const
+                  ).map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() =>
+                        setForm((f) => (f ? { ...f, titleFont: option.value } : f))
+                      }
+                      className={`rounded-xl border p-4 text-left transition-colors ${
+                        form.titleFont === option.value
+                          ? 'border-primary-800 bg-primary-50 ring-1 ring-primary-800/20'
+                          : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50'
+                      }`}
+                    >
+                      <p className={`text-2xl text-neutral-900 ${option.sampleClass}`}>
+                        {option.sample}
+                      </p>
+                      <p className="text-sm font-semibold text-neutral-900 mt-2">{option.title}</p>
+                      <p className="text-sm text-neutral-600 mt-1">{option.description}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl">
               <div>
@@ -650,12 +704,7 @@ function InvoicingSetupPageInner() {
 export default function InvoicingSetupPage() {
   return (
     <Suspense
-      fallback={
-        <div className="flex items-center gap-2 text-sm text-neutral-600 py-12 justify-center">
-          <Loader2 className="h-5 w-5 animate-spin" />
-          Loading…
-        </div>
-      }
+      fallback={<PlatformContentLoader />}
     >
       <InvoicingSetupPageInner />
     </Suspense>

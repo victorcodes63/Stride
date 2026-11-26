@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ClipboardCheck, Loader2, Star } from 'lucide-react';
+import { ClipboardCheck, Star } from 'lucide-react';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import type {
   ApplicationScorecardItem,
   ApplicationScorecardsResponse,
@@ -82,11 +83,7 @@ export function ApplicationScorecardsPanel({ applicationId }: { applicationId: s
   }, [applicationId]);
 
   if (loading) {
-    return (
-      <div className="flex items-center gap-2 py-2 text-sm text-neutral-400">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading interviewer feedback…
-      </div>
-    );
+    return <PlatformContentLoader />;
   }
 
   if (!data || data.summary.count === 0) {

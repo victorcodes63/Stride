@@ -5,6 +5,7 @@ import '@/styles/stride-primitives.css';
 import '@/styles/ess-theme.css';
 import './globals.css';
 import '@/styles/dashboard-theme.css';
+import '@/styles/platform-loader.css';
 
 const bricolage = Bricolage_Grotesque({
   subsets: ['latin'],

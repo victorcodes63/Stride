@@ -38,6 +38,7 @@ import { DashboardStatCard, DashboardStatGrid } from '@/components/dashboard/Das
 import { StrideSelect } from '@/components/ui/stride-select';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { toast } from '@/components/ui/toast';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type ContractStatus = 'active' | 'expiring' | 'expired';
 type ContractType = 'employee' | 'consultant';
@@ -141,7 +142,7 @@ function StatusBadge({ status }: { status: ContractStatus }) {
 
 export default function ContractsPageClient() {
   return (
-    <Suspense fallback={<div className="w-full min-w-0 py-16 text-center text-sm text-neutral-500">Loading contracts…</div>}>
+    <Suspense fallback={<PlatformContentLoader />}>
       <ContractsPageContent />
     </Suspense>
   );

@@ -129,12 +129,7 @@ export default function EssOnboardingSignPage() {
   }
 
   if (loading) {
-    return (
-      <div className="space-y-4">
-        <EssPageHeader title="Sign document" subtitle="Loading…" backHref="/ess/onboarding" />
-        <EssLoadingState label="Loading document…" />
-      </div>
-    );
+    return <EssLoadingState />;
   }
 
   if (!data) {

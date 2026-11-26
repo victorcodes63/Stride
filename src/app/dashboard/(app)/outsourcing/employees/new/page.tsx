@@ -21,6 +21,7 @@ import { employeesSurfaceFromPathname } from '@/lib/employees-surface';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 const inputClass = 'dash-setup-input';
 
@@ -490,7 +491,7 @@ function NewEmployeeForm() {
 
 export default function NewEmployeePage() {
  return (
- <Suspense fallback={<div className="h-40 w-full animate-pulse rounded-2xl bg-[var(--dash-surface-muted)]" />}>
+ <Suspense fallback={<PlatformContentLoader />}>
  <NewEmployeeForm />
  </Suspense>
  );

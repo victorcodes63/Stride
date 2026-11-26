@@ -11,6 +11,7 @@ import {
   EssSectionTitle,
   essInputClass,
   essPrimaryButtonClass,
+  EssLoadingState,
 } from '@/components/ess/EssUi';
 import { StrideSelect } from '@/components/ui/stride-select';
 
@@ -217,7 +218,7 @@ export default function EssEmergencyContactsPage() {
       {error ? <EssAlert tone="danger">{error}</EssAlert> : null}
 
       {loading ? (
-        <p className="ess-card-flat px-4 py-8 text-center text-sm text-[var(--ess-muted)]">Loading contacts…</p>
+        <EssLoadingState />
       ) : editing ? (
         <EssCard as="form" onSubmit={onSave} className="space-y-5">
           <ContactFields label="Primary contact" value={primary} onChange={setPrimary} />

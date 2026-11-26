@@ -1,8 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, ExternalLink, Loader2 } from 'lucide-react';
+import { CheckCircle2,
+  ExternalLink
+} from 'lucide-react';
 import type { CompanySetupSettings, ProvisioningCheckItem } from '@/lib/company-setup';
 import type { PublicBrand } from '@/lib/brand';
 import { CompanySetupForm } from './CompanySetupForm';
@@ -11,6 +16,7 @@ import type { ModuleCatalogEntry } from './CompanySetupModulesSection';
 import { useEntity } from '@/components/EntitySwitcher';
 import type { CompanySetupCapabilities } from '@/lib/company-setup-tier-features';
 import { companySetupUpgradeHint } from '@/lib/company-setup-tier-features';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type CompanySetupResponse = CompanySetupSettings & {
  defaults: CompanySetupSettings;
@@ -112,9 +118,7 @@ export function CompanySetupPageClient() {
  ) : null}
 
  {loading ? (
- <div className="flex items-center justify-center py-24">
- <Loader2 className="h-8 w-8 animate-spin dash-setup-heading-icon" />
- </div>
+ <PlatformContentLoader />
  ) : data ? (
  <div className="space-y-8">
  <div className="flex flex-wrap gap-2">

@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowUp, ArrowDown, Loader2, TrendingUp } from 'lucide-react';
+import { ArrowUp, ArrowDown, TrendingUp } from 'lucide-react';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 interface MonthTrend {
   month: number;
@@ -159,12 +160,7 @@ export default function PayrollTrends({
   }, [clientId, year, apiBase]);
 
   if (loading) {
-    return (
-      <div className="dashboard-surface shadow-sm p-6 flex items-center gap-3 text-sm text-neutral-500">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        Loading payroll trends…
-      </div>
-    );
+    return <PlatformContentLoader />;
   }
 
   if (error) {

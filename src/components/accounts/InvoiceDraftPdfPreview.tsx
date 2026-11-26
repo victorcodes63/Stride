@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Eye, ExternalLink } from 'lucide-react';
 import type { InvoiceLineDraft } from '@/lib/accounts-invoice-line-draft';
 import { invoiceLineDraftsToPayload } from '@/lib/accounts-invoice-line-draft';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
+import { DashboardDrawer } from '@/components/dashboard/DashboardDrawer';
 
 export type AccountsDocumentPreviewKind = 'invoice' | 'credit_note';
 
@@ -29,13 +31,19 @@ type Props = {
 export function InvoiceDraftPdfPreview({ draft, className = '' }: Props) {
   const kind: AccountsDocumentPreviewKind = draft?.kind === 'credit_note' ? 'credit_note' : 'invoice';
   const isCredit = kind === 'credit_note';
-  const [hidden, setHidden] = useState(false);
+  const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const objectUrlRef = useRef<string | null>(null);
 
+  const canPreview = Boolean(
+    draft?.clientName?.trim() && invoiceLineDraftsToPayload(draft.lines).length > 0,
+  );
+
   useEffect(() => {
+    if (!open) return;
+
     if (!draft?.clientName?.trim()) {
       setError(null);
       setLoading(false);
@@ -109,7 +117,7 @@ export function InvoiceDraftPdfPreview({ draft, className = '' }: Props) {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [draft, isCredit, kind]);
+  }, [open, draft, isCredit, kind]);
 
   useEffect(() => {
     return () => {
@@ -117,76 +125,67 @@ export function InvoiceDraftPdfPreview({ draft, className = '' }: Props) {
     };
   }, []);
 
-  const canPreview = Boolean(
-    draft?.clientName?.trim() && invoiceLineDraftsToPayload(draft.lines).length > 0,
-  );
+  const title = isCredit ? 'Credit note preview' : 'Invoice preview';
+  const description = isCredit
+    ? 'Matches the generated credit note — updates as you edit.'
+    : 'Matches the generated invoice — updates as you edit.';
 
   return (
-    <section
-      className={`dashboard-surface shadow-sm overflow-hidden flex flex-col min-h-0 lg:sticky lg:top-4 ${className}`}
-    >
-      <div className="border-b border-neutral-200/80 px-4 py-3 shrink-0 flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-semibold text-neutral-900 inline-flex items-center gap-2">
-            <Eye className="h-4 w-4 text-primary-700" strokeWidth={1.75} />
-            Live PDF preview
-          </h2>
-          <p className="text-xs text-neutral-500 mt-0.5">
-            {isCredit
-              ? 'Matches the generated credit note — updates as you edit.'
-              : 'Matches the generated invoice — updates as you edit.'}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setHidden((v) => !v)}
-          className="text-xs font-medium text-primary-800 hover:text-primary-900 inline-flex items-center gap-1 shrink-0"
-        >
-          {hidden ? (
-            <>
-              <Eye className="h-3.5 w-3.5" />
-              Show
-            </>
-          ) : (
-            <>
-              <EyeOff className="h-3.5 w-3.5" />
-              Hide
-            </>
-          )}
-        </button>
-      </div>
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={`btn-secondary inline-flex items-center gap-2 ${className}`.trim()}
+      >
+        <Eye className="h-4 w-4" strokeWidth={1.75} />
+        Preview PDF
+      </button>
 
-      {!hidden ? (
-        <div className="relative flex-1 min-h-[min(72vh,880px)] bg-neutral-100">
-          {loading ? (
-            <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-neutral-600">
-              <Loader2 className="h-5 w-5 animate-spin" />
-              Building preview…
-            </div>
-          ) : null}
+      <DashboardDrawer
+        open={open}
+        onClose={() => setOpen(false)}
+        title={title}
+        description={description}
+        icon={<Eye className="h-5 w-5" strokeWidth={1.75} />}
+        width="xl"
+        padded={false}
+        headerAside={
+          pdfUrl ? (
+            <a
+              href={pdfUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-primary-800 hover:bg-primary-50"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              Open in new tab
+            </a>
+          ) : null
+        }
+      >
+        <div className="relative flex min-h-0 flex-1 flex-col bg-[#525659]">
+          {loading ? <PlatformContentLoader /> : null}
           {!canPreview && !loading ? (
-            <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-neutral-500">
+            <div className="absolute inset-0 flex items-center justify-center bg-white p-6 text-center text-sm text-neutral-500">
               {isCredit
                 ? 'Add at least one line with a description and amount to preview the credit note PDF.'
                 : 'Select a billing client and add at least one line with a description and amount to preview the PDF.'}
             </div>
           ) : null}
           {error ? (
-            <div className="absolute inset-x-4 top-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <div className="absolute inset-x-4 top-4 z-10 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
               {error}
             </div>
           ) : null}
-          {pdfUrl && canPreview && !hidden ? (
+          {pdfUrl && canPreview ? (
             <iframe
-              src={pdfUrl}
+              src={`${pdfUrl}#navpanes=0&view=FitH`}
               title={isCredit ? 'Credit note draft preview' : 'Invoice draft preview'}
-              className="w-full h-full min-h-[inherit] border-0"
+              className="block h-full min-h-0 w-full flex-1 border-0 bg-neutral-800"
             />
           ) : null}
         </div>
-      ) : (
-        <p className="px-4 py-8 text-sm text-neutral-500 text-center">Preview hidden.</p>
-      )}
-    </section>
+      </DashboardDrawer>
+    </>
   );
 }

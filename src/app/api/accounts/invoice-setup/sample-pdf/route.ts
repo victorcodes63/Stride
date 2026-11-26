@@ -7,7 +7,7 @@ import { reportApiError } from '@/lib/monitoring';
 export const dynamic = 'force-dynamic';
 
 function parsePreviewStyle(value: string | null): InvoiceStyle | null {
-  if (value === 'plain' || value === 'branded') return value;
+  if (value === 'plain' || value === 'branded' || value === 'letterhead') return value;
   return null;
 }
 
@@ -17,13 +17,13 @@ export async function GET(request: NextRequest) {
       const branding = await resolveInvoicePdfBranding(ctx.organizationId);
       const styleOverride = parsePreviewStyle(request.nextUrl.searchParams.get('style'));
       const previewBranding = styleOverride
-        ? { ...branding, invoiceStyle: styleOverride, letterheadMode: styleOverride === 'branded' ? 'embedded_logo' as const : 'preprinted' as const }
+        ? { ...branding, invoiceStyle: styleOverride, letterheadMode: styleOverride === 'plain' ? 'preprinted' as const : 'embedded_logo' as const }
         : branding;
       const pdfBytes = await generateSampleAccountsInvoicePdf(previewBranding);
 
       const q = request.nextUrl.searchParams.get('disposition');
       const isInline = q === 'inline';
-      const styleLabel = previewBranding.invoiceStyle === 'branded' ? 'branded' : 'plain';
+      const styleLabel = previewBranding.invoiceStyle;
 
       return new NextResponse(Buffer.from(pdfBytes), {
         status: 200,

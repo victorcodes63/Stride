@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, Upload, X } from 'lucide-react';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type WorkflowOption = {
   id: string;
@@ -209,10 +210,7 @@ export function CreateOnboardingTaskModal({ onClose, onCreated }: Props) {
           ) : null}
 
           {loadingMeta ? (
-            <div className="flex items-center gap-2 py-8 text-sm text-[var(--dash-text-muted)]">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Loading…
-            </div>
+            <PlatformContentLoader />
           ) : (
             <>
               {/* Task type toggle */}

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { EssPageHeader } from '@/components/ess/EssPageHeader';
 import { EssStatusPill } from '@/components/ess/EssStatusPill';
 import { ScoreBadge } from '@/components/performance';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type ReviewRow = {
   id: string;
@@ -30,14 +31,7 @@ export default function EssTeamPerformancePage() {
   }, []);
 
   if (loading) {
-    return (
-      <div className="space-y-3">
-        <div className="h-16 animate-pulse rounded-2xl bg-[var(--dash-surface-muted)]" />
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-20 animate-pulse rounded-2xl bg-[var(--dash-surface-muted)]" />
-        ))}
-      </div>
-    );
+    return <PlatformContentLoader />;
   }
 
   return (

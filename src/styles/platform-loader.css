@@ -99,13 +99,16 @@ html:not(.dark) .platform-loading-overlay {
 }
 
 .platform-content-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
   display: flex;
-  min-height: 280px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 14px;
   padding: 32px 16px;
+  pointer-events: none;
 }
 
 .platform-content-loader__label {
@@ -117,11 +120,14 @@ html:not(.dark) .platform-loading-overlay {
 }
 
 .platform-route-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
   display: flex;
-  min-height: min(72vh, 640px);
   align-items: center;
   justify-content: center;
-  padding: 48px 16px;
+  padding: 24px;
+  pointer-events: none;
 }
 
 @keyframes platform-loading-enter {
@@ -160,6 +166,8 @@ html:not(.dark) .platform-loading-overlay {
   .platform-spinner__arc,
   .platform-loading-stage,
   .platform-loading-overlay,
+  .platform-content-loader,
+  .platform-route-loading,
   .platform-loading-stage__halo {
     animation: none;
   }

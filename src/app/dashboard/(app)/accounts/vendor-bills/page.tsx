@@ -3,7 +3,8 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { FileStack, Loader2, AlertCircle, Plus } from 'lucide-react';
+import { FileStack, AlertCircle, Plus } from 'lucide-react';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import useEntityConfig, { useDisplayMoney } from '@/hooks/useEntityConfig';
 import { EntityContextBanner } from '@/components/EntityContextBanner';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
@@ -73,8 +74,10 @@ function VendorBillsListInner() {
  description={
  <>
  <EntityContextBanner />
+ <p>
  Creditor invoices (AP): multi-line, {entityConfig.tax.vatLabel}, payment allocations update status.{' '}
  {entityConfig.tax.whtLabel}: {entityConfig.tax.whtRates}.
+ </p>
  </>
  }
  actions={[
@@ -105,12 +108,7 @@ function VendorBillsListInner() {
  </div>
  )}
 
- {loading && (
- <div className="flex items-center gap-2 text-neutral-600 py-12 justify-center">
- <Loader2 className="w-5 h-5 animate-spin" />
- Loading bills…
- </div>
- )}
+ {loading && <PlatformContentLoader />}
 
  {!loading && error && (
  <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex gap-3">
@@ -209,12 +207,7 @@ function VendorBillsListInner() {
 export default function VendorBillsPage() {
  return (
  <Suspense
- fallback={
- <div className="flex items-center gap-2 text-neutral-600 py-12 justify-center">
- <Loader2 className="w-5 h-5 animate-spin" />
- Loading bills…
- </div>
- }
+ fallback={<PlatformContentLoader />}
  >
  <VendorBillsListInner />
  </Suspense>

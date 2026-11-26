@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { toast } from '@/components/ui/toast';
 import { dashStatusChip } from '@/lib/dashboard-status-chips';
 import { TaskAvatar } from '@/components/onboarding/TaskAvatar';
@@ -245,9 +246,7 @@ export function TaskDetailDrawer({ taskId, canManage, currentUserId, roleKeys, o
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
           {loading ? (
-            <div className="flex items-center justify-center gap-2 py-16 text-sm text-[var(--dash-text-muted)]">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading…
-            </div>
+            <PlatformContentLoader />
           ) : !task ? (
             <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
               {error ?? 'Task not found.'}

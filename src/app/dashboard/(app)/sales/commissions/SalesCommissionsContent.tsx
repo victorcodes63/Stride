@@ -17,6 +17,7 @@ import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { SalesChartCard, SalesEmptyState, SALES_CHART } from '@/components/dashboard/sales';
 import { DASHBOARD_SURFACE_CLASS } from '@/lib/dashboard-layout';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { StrideSelect } from '@/components/ui/stride-select';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { toast } from '@/components/ui/toast';
@@ -192,10 +193,7 @@ export default function SalesCommissionsContent() {
       ) : null}
 
       {query.isLoading ? (
-        <div className="space-y-4">
-          <div className={`${DASHBOARD_SURFACE_CLASS} h-96 animate-pulse`} />
-          <div className={`${DASHBOARD_SURFACE_CLASS} h-64 animate-pulse`} />
-        </div>
+        <PlatformContentLoader />
       ) : (
         <>
           <CommissionSimulator rules={rules} activeRule={activeRule} />

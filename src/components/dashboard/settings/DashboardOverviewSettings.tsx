@@ -11,6 +11,7 @@ import {
   type OverviewWidgetId,
 } from '@/lib/dashboard-overview-layout';
 import { DASHBOARD_MODULE_DOMAINS } from '@/lib/dashboard-module-domains';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 const WIDGET_LABELS: Record<OverviewWidgetId, string> = {
   'command-center': 'Business pulse',
@@ -80,9 +81,7 @@ export function DashboardOverviewSettings() {
       ) : null}
 
       {loading ? (
-        <div className="flex items-center justify-center py-10 text-neutral-500">
-          <Loader2 className="h-5 w-5 animate-spin" />
-        </div>
+        <PlatformContentLoader />
       ) : (
         <>
           <div>

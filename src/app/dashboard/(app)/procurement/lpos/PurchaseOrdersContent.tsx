@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { DASHBOARD_SURFACE_CLASS } from '@/lib/dashboard-layout';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type OrderRow = {
   id: string;
@@ -162,10 +163,7 @@ export default function PurchaseOrdersContent() {
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-16 text-neutral-500">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          Loading LPOs…
-        </div>
+        <PlatformContentLoader />
       ) : !orders?.length ? (
         <p className="py-12 text-center text-neutral-500">
           No purchase orders yet. Approve a purchase request with a vendor assigned to auto-create an LPO.

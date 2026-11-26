@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { SalesEmptyState, SalesFilterBar, SalesStageBadge, type FilterSelect } from '@/components/dashboard/sales';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -229,11 +230,7 @@ export default function SalesTasksContent() {
       />
 
       {tasksQuery.isLoading ? (
-        <div className="space-y-2">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-14 animate-pulse rounded-lg bg-[var(--dash-surface-muted)]" />
-          ))}
-        </div>
+        <PlatformContentLoader />
       ) : tasksQuery.isError ? (
         <div className="dashboard-surface flex flex-col items-center gap-3 px-6 py-16 text-center">
           <p className="text-sm text-[var(--dash-text-strong)]">{tasksQuery.error?.message ?? 'Failed to load tasks.'}</p>

@@ -18,6 +18,7 @@ import {
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { DASHBOARD_STAT_CARD_CLASS, DASHBOARD_SURFACE_CLASS } from '@/lib/dashboard-layout';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { SalesEmptyState, SalesStageBadge } from '@/components/dashboard/sales';
 import {
   formatCompactCurrency,
@@ -454,14 +455,5 @@ function InvoicesTab({ invoices }: { invoices: AccountInvoice[] }) {
 }
 
 function Account360Skeleton() {
-  return (
-    <div className="animate-pulse space-y-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className={`${DASHBOARD_STAT_CARD_CLASS} h-20`} />
-        ))}
-      </div>
-      <div className={`${DASHBOARD_SURFACE_CLASS} h-64`} />
-    </div>
-  );
+  return <PlatformContentLoader />;
 }

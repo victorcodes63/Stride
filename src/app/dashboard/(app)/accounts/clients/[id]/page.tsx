@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import { Loader2, AlertCircle } from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type ClientDetail = {
  id: string;
@@ -111,22 +112,7 @@ export default function AccountsClientDetailPage() {
  }
 
  if (loading) {
- return (
- <DashboardPage>
- <div className="dashboard-surface shadow-sm p-8 sm:p-12">
- <div className="animate-pulse space-y-4">
- <div className="h-5 bg-neutral-200 rounded w-40" />
- <div className="h-8 bg-neutral-200 rounded w-2/3" />
- <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
- {[1, 2, 3, 4].map((i) => (
- <div key={i} className="h-24 bg-neutral-100 rounded-2xl" />
- ))}
- </div>
- <div className="h-64 bg-neutral-100 rounded-xl mt-6" />
- </div>
- </div>
- </DashboardPage>
- );
+ return <PlatformContentLoader />;
  }
 
  if (error || !data) {

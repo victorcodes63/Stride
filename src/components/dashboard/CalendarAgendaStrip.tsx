@@ -1,8 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, CalendarDays, Loader2 } from 'lucide-react';
+import {
+  useEffect,
+  useMemo,
+  useState } from 'react';
+import { ArrowRight,
+  CalendarDays
+} from 'lucide-react';
 import { APP_TIMEZONE, formatInNairobi } from '@/lib/timezone';
 import {
   staffTaskPriorityLabel,
@@ -10,6 +15,7 @@ import {
   staffTaskPriorityTone,
 } from '@/lib/staff-task-api';
 import { readIncludeCompanyPreference } from '@/lib/calendar-company-merge';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type AgendaEvent = {
   id: string;
@@ -326,9 +332,7 @@ export default function CalendarAgendaStrip({
       ) : null}
 
       {loading ? (
-        <p className="flex items-center gap-2 text-sm text-neutral-500">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading agenda…
-        </p>
+        <PlatformContentLoader />
       ) : error ? (
         <p className="text-sm text-red-600">{error}</p>
       ) : visible.length === 0 ? (

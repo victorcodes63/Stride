@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Share2, X } from 'lucide-react';
 import AppActionButton from '@/components/ui/AppActionButton';
 import AppSelect from '@/components/ui/AppSelect';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type StaffOption = { id: string; name: string; email: string };
 
@@ -338,7 +339,7 @@ export default function CalendarShareDialog({ open, onClose, onChanged }: Props)
           <div className="border-t border-neutral-100 pt-4">
             <h3 className="text-sm font-semibold text-neutral-800">Active shares you gave</h3>
             {loading ? (
-              <p className="mt-2 text-sm text-neutral-500">Loading…</p>
+              <PlatformContentLoader compact />
             ) : outgoing.length ? (
               <ul className="mt-2 space-y-2">
                 {outgoing.map((share) => (

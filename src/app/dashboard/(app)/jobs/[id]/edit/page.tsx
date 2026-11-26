@@ -10,6 +10,7 @@ import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader'
 import { toHtmlString } from '@/lib/job-list-html';
 import { toDateTimeLocalNairobi } from '@/lib/timezone';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 interface JobForEdit {
  id: string;
@@ -221,15 +222,7 @@ export default function EditJobPage() {
 
  if (!id) return null;
  if (loading) {
- return (
- <DashboardPage>
- <div className="animate-pulse space-y-4">
- <div className="h-6 bg-neutral-200 rounded w-1/3" />
- <div className="h-10 bg-neutral-100 rounded w-full" />
- <div className="h-10 bg-neutral-100 rounded w-5/6" />
- </div>
- </DashboardPage>
- );
+ return <PlatformContentLoader />;
  }
  if (error && !title) {
  return (

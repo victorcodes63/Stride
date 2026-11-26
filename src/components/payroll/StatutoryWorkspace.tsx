@@ -26,6 +26,7 @@ import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader'
 import { DashboardStatCard, DashboardStatGrid } from '@/components/dashboard/DashboardStatGrid';
 import type { PayrollSurfaceConfig } from '@/components/payroll/PayrollWorkspace';
 import { PayrollSubnav } from '@/components/payroll/PayrollSubnav';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type ItemStatus = 'pending' | 'prepared' | 'submitted' | 'paid' | 'overdue';
 
@@ -257,7 +258,7 @@ function ObligationCard({
 
 export function StatutoryWorkspace({ config }: { config: PayrollSurfaceConfig }) {
   return (
-    <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-neutral-100" />}>
+    <Suspense fallback={<PlatformContentLoader />}>
       {config.mode === 'outsourcing' ? (
         <OutsourcingStatutoryWorkspace config={config} />
       ) : (
@@ -462,10 +463,7 @@ function StatutoryWorkspaceInner({
       ) : null}
 
       {loading ? (
-        <div className="dashboard-panel flex items-center gap-2 p-8 text-sm text-[var(--dash-text-muted)]">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading statutory data…
-        </div>
+        <PlatformContentLoader />
       ) : !data || !totals ? (
         <div className="dashboard-panel p-8 text-sm text-[var(--dash-text-muted)]">
           No statutory data available for this period.

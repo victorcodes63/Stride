@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { BarChart3, Clock, Users, CreditCard } from 'lucide-react';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type Overview = {
   usage: {
@@ -55,7 +56,7 @@ export function AnalyticsPanel() {
       .then(setDetail);
   }, [selected]);
 
-  if (!overview) return <p className="text-sm text-[var(--dash-text-muted)]">Loading analytics…</p>;
+  if (!overview) return <PlatformContentLoader />;
 
   return (
     <div className="space-y-5">

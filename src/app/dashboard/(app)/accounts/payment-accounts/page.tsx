@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import { AlertCircle, Banknote, Loader2, Plus, Star } from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import type { PaymentAccountRow } from '@/lib/payment-accounts';
 
 const inputClass =
@@ -282,9 +283,7 @@ function PaymentAccountsPageInner() {
  )}
 
  {loading ? (
- <div className="dashboard-surface shadow-sm p-10 flex justify-center">
- <Loader2 className="w-8 h-8 animate-spin text-primary-700" />
- </div>
+ <PlatformContentLoader />
  ) : accounts.length === 0 ? (
  <div className="dashboard-surface shadow-sm p-10 text-center">
  <Banknote className="w-12 h-12 text-neutral-300 mx-auto mb-4" />
@@ -367,11 +366,7 @@ function PaymentAccountsPageInner() {
 export default function PaymentAccountsPage() {
  return (
  <Suspense
- fallback={
- <DashboardPage className="flex justify-center py-16">
- <Loader2 className="w-8 h-8 animate-spin text-primary-700" />
- </DashboardPage>
- }
+ fallback={<PlatformContentLoader />}
  >
  <PaymentAccountsPageInner />
  </Suspense>

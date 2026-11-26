@@ -1,10 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Loader2, Wand2 } from 'lucide-react';
+import { CheckCircle2,
+  Wand2
+} from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import type { FirstRunProgress } from '@/lib/org-setup/first-run';
 
 type FirstRunStatus = {
@@ -90,11 +96,7 @@ export function FirstRunWizard() {
         description="Give this organisation an entity, Kenya leave types, a pay cutoff, and a starter workforce so HR and payroll can run."
       />
 
-      {loading ? (
-        <p className="flex items-center gap-2 text-sm text-neutral-500">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading setup…
-        </p>
-      ) : null}
+      {loading ? <PlatformContentLoader /> : null}
       {error ? <p className="text-sm text-red-700">{error}</p> : null}
 
       {status ? (

@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAccountsTenant } from '@/lib/accounts-tenant-api';
 import { computeInvoiceVatFromLines } from '@/lib/accounts-invoice-totals';
-import { generateAccountsInvoicePdf } from '@/lib/accounts-invoice-pdf';
+import { generateAccountsInvoicePdf, toAccountsInvoicePdfLine } from '@/lib/accounts-invoice-pdf';
+import { parseInvoiceLineInput, type ParsedInvoiceLine } from '@/lib/accounts-invoice-line-draft';
 import { reportApiError } from '@/lib/monitoring';
 import { resolvePaymentDetails } from '@/lib/payment-accounts';
-import { resolveInvoicePdfBranding } from '@/lib/invoice-setup';
+import { resolveInvoicePdfBrandingFromTx } from '@/lib/invoice-setup';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +13,9 @@ type PreviewLine = {
   item?: string;
   description?: string | null;
   amountExVat?: number | string;
+  quantity?: number | string;
+  unit?: string | null;
+  unitPriceExVat?: number | string | null;
 };
 
 export async function POST(request: NextRequest) {
@@ -54,19 +58,22 @@ export async function POST(request: NextRequest) {
         : null;
 
     const rawLines = Array.isArray(body.lines) ? (body.lines as PreviewLine[]) : [];
-    const amountLines = rawLines
-      .map((line, index) => {
-        const item = typeof line.item === 'string' ? line.item.trim() : '';
-        const amount = Number(line.amountExVat);
-        if (!item || !Number.isFinite(amount) || amount <= 0) return null;
-        return {
-          lineNo: index + 1,
-          item,
-          description: typeof line.description === 'string' ? line.description.trim() || null : null,
-          amountExVat: String(amount),
-        };
-      })
-      .filter((line): line is NonNullable<typeof line> => line != null);
+    const parsedLines = rawLines
+      .map((line) => parseInvoiceLineInput(line))
+      .filter((parsed): parsed is { ok: true; line: ParsedInvoiceLine } => parsed.ok);
+    const amountLines = parsedLines.map((parsed, index) =>
+      toAccountsInvoicePdfLine(
+        {
+          item: parsed.line.item,
+          description: parsed.line.description,
+          amountExVat: parsed.line.amountExVat,
+          quantity: parsed.line.quantity,
+          unit: parsed.line.unit,
+          unitPriceExVat: parsed.line.unitPriceExVat,
+        },
+        index + 1,
+      ),
+    );
 
     if (amountLines.length < 1) {
       return NextResponse.json(
@@ -86,7 +93,7 @@ export async function POST(request: NextRequest) {
           paymentAccountId: paymentAccountId || null,
           paymentBank: null,
         });
-        const branding = await resolveInvoicePdfBranding(ctx.organizationId);
+        const branding = await resolveInvoicePdfBrandingFromTx(tx, ctx.organizationId);
         const pdfBytes = await generateAccountsInvoicePdf({
           kind,
           documentNumber: previewNumber,

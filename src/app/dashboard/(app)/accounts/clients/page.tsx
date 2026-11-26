@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Building2, AlertCircle, Plus, Search, Pencil, FileText } from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type ClientRow = {
  id: string;
@@ -115,13 +116,7 @@ export default function AccountsClientsPage() {
  )}
 
  {loading ? (
- <div className="dashboard-surface shadow-sm p-8 sm:p-12">
- <div className="animate-pulse space-y-4">
- <div className="h-6 bg-neutral-200 rounded w-1/3" />
- <div className="h-4 bg-neutral-100 rounded w-full" />
- <div className="h-4 bg-neutral-100 rounded w-5/6" />
- </div>
- </div>
+ <PlatformContentLoader />
  ) : (clients?.length ?? 0) === 0 ? (
  <div className="dashboard-surface shadow-sm p-8 sm:p-12 text-center">
  <Building2 className="w-12 h-12 text-neutral-300 mx-auto mb-4" />

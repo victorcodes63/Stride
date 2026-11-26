@@ -42,6 +42,7 @@ import {
   type NineBoxSelection,
 } from '@/components/performance';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { dashStatusChip, type DashStatusTone } from '@/lib/dashboard-status-chips';
 import {
   DASHBOARD_FORM_FIELD_CLASS,
@@ -754,15 +755,5 @@ export function PerformanceDashboardContent() {
 }
 
 function TableSkeleton() {
-  return (
-    <div className="space-y-2 p-4">
-      {Array.from({ length: 6 }).map((_, i) => (
-        <div
-          key={i}
-          className="h-12 w-full animate-pulse rounded-lg bg-[var(--dash-surface-muted)]"
-          style={{ animationDelay: `${i * 60}ms` }}
-        />
-      ))}
-    </div>
-  );
+  return <PlatformContentLoader />;
 }

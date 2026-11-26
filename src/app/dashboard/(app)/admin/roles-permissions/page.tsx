@@ -5,6 +5,7 @@ import { KeyRound, Loader2, Save } from 'lucide-react';
 import type { PermissionMatrixRow } from '@/types/dashboard';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 export default function RolesAndPermissionsPage() {
  const [rows, setRows] = useState<PermissionMatrixRow[]>([]);
@@ -84,9 +85,7 @@ export default function RolesAndPermissionsPage() {
 
  <div className="dashboard-surface shadow-sm">
  {loading ? (
- <div className="py-16 flex items-center justify-center">
- <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
- </div>
+ <PlatformContentLoader />
  ) : (
  <div className="overflow-x-auto">
  <table className="data-table dashboard-data-table w-full text-left min-w-[900px]">

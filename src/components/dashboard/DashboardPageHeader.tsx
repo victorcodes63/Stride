@@ -181,7 +181,7 @@ function PanelPageHeader({
   return (
     <section className={cn('dashboard-surface dashboard-page-header-surface shadow-sm', className)}>
       <header className={cn(DASHBOARD_PAGE_HEADER_CLASS, 'relative z-10 px-5 py-5 sm:px-6')}>
-        <div className="page-header-body min-w-0 space-y-2">
+        <div className="page-header-body min-w-0 w-full space-y-2">
           {eyebrow ? (
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary-700 dark:text-[var(--dash-text-subtle)]">
               {eyebrow}
@@ -201,7 +201,7 @@ function PanelPageHeader({
             ) : null}
             {title}
           </TitleTag>
-          {description ? <div className="page-description max-w-4xl !mt-0">{description}</div> : null}
+          {description ? <div className="page-description min-w-0 w-full !mt-0">{description}</div> : null}
           {meta ? (
             <div
               className="text-xs text-[var(--dash-text-muted)]"
@@ -269,7 +269,7 @@ export function DashboardPageHeader({
           aria-hidden
         />
         <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
-          <div className="min-w-0 max-w-3xl space-y-1.5">
+          <div className="min-w-0 w-full flex-1 space-y-1.5">
             {eyebrow ? (
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/80">{eyebrow}</p>
             ) : null}
@@ -290,7 +290,7 @@ export function DashboardPageHeader({
                 {title}
               </h1>
               {description ? (
-                <div className="mt-1.5 max-w-2xl text-sm leading-relaxed text-white/88">{description}</div>
+                <div className="mt-1.5 w-full text-sm leading-relaxed text-white/88">{description}</div>
               ) : null}
             </div>
             {meta ? (

@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Eye, ExternalLink } from 'lucide-react';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
+import { DashboardDrawer } from '@/components/dashboard/DashboardDrawer';
 
 type Props = {
   pdfUrl: string;
@@ -9,14 +11,17 @@ type Props = {
   className?: string;
 };
 
-/** Inline PDF viewer — fetches with credentials (iframes are blocked by X-Frame-Options). */
+/** PDF viewer in a pop-out sidebar — fetches with credentials (iframes are blocked by X-Frame-Options). */
 export function InvoicePdfEmbed({ pdfUrl, title = 'Invoice PDF', className = '' }: Props) {
+  const [open, setOpen] = useState(false);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const objectUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
+    if (!open) return;
+
     const controller = new AbortController();
     setLoading(true);
     setError(null);
@@ -54,32 +59,57 @@ export function InvoicePdfEmbed({ pdfUrl, title = 'Invoice PDF', className = '' 
         objectUrlRef.current = null;
       }
     };
-  }, [pdfUrl]);
+  }, [open, pdfUrl]);
 
   return (
-    <section
-      className={`dashboard-surface shadow-sm overflow-hidden flex flex-col min-h-0 min-w-0 ${className}`}
-    >
-      <div className="border-b border-neutral-200/80 px-4 py-3 shrink-0">
-        <h2 className="text-sm font-semibold text-neutral-900 truncate">{title}</h2>
-        <p className="text-xs text-neutral-500 mt-0.5">Generated PDF — matches download and print.</p>
-      </div>
-      <div className="relative flex-1 min-h-[min(72vh,720px)] bg-neutral-100">
-        {loading ? (
-          <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-neutral-600">
-            <Loader2 className="h-5 w-5 animate-spin" />
-            Loading PDF…
-          </div>
-        ) : null}
-        {error ? (
-          <div className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-amber-800">
-            {error}
-          </div>
-        ) : null}
-        {blobUrl && !loading ? (
-          <iframe src={blobUrl} title={title} className="w-full h-full min-h-[inherit] border-0" />
-        ) : null}
-      </div>
-    </section>
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={`inline-flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 transition-colors hover:bg-neutral-50 ${className}`.trim()}
+      >
+        <Eye className="h-4 w-4" />
+        Preview PDF
+      </button>
+
+      <DashboardDrawer
+        open={open}
+        onClose={() => setOpen(false)}
+        title={title}
+        description="Generated PDF — matches download and print."
+        icon={<Eye className="h-5 w-5" strokeWidth={1.75} />}
+        width="xl"
+        padded={false}
+        headerAside={
+          blobUrl ? (
+            <a
+              href={blobUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-primary-800 hover:bg-primary-50"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              Open in new tab
+            </a>
+          ) : null
+        }
+      >
+        <div className="relative flex min-h-0 flex-1 flex-col bg-[#525659]">
+          {loading ? <PlatformContentLoader /> : null}
+          {error ? (
+            <div className="absolute inset-0 flex items-center justify-center bg-white p-4 text-center text-sm text-amber-800">
+              {error}
+            </div>
+          ) : null}
+          {blobUrl && !loading ? (
+            <iframe
+              src={`${blobUrl}#navpanes=0&view=FitH`}
+              title={title}
+              className="block h-full min-h-0 w-full flex-1 border-0 bg-neutral-800"
+            />
+          ) : null}
+        </div>
+      </DashboardDrawer>
+    </>
   );
 }

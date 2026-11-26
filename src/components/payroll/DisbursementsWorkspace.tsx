@@ -33,6 +33,7 @@ import { useOutsourcingClient } from '@/hooks/use-outsourcing-client';
 import type { OutsourcingClientOption } from '@/lib/outsourcing-client-context';
 import { StrideSelect } from '@/components/ui/stride-select';
 import type { PayrollSurfaceConfig } from '@/components/payroll/PayrollWorkspace';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type BatchSummary = {
   id: string;
@@ -103,7 +104,7 @@ function statusLabel(status: string) {
 
 export function DisbursementsWorkspace({ config }: { config: PayrollSurfaceConfig }) {
   return (
-    <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-neutral-100" />}>
+    <Suspense fallback={<PlatformContentLoader />}>
       {config.mode === 'outsourcing' ? (
         <OutsourcingDisbursementsWorkspace config={config} />
       ) : (
@@ -366,10 +367,7 @@ function DisbursementsContent({
             }
           />
           {loading ? (
-            <div className="flex items-center gap-2 p-8 text-sm text-[var(--dash-text-muted)]">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              Loading batches…
-            </div>
+            <PlatformContentLoader />
           ) : batches.length === 0 ? (
             <DashboardTableEmpty
               title="No disbursement batches"

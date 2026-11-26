@@ -59,6 +59,7 @@ import {
   type AssetSummary,
   type EmployeeOption,
 } from './_components/asset-types';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 const PAGE_SIZE = 25;
 const LIST_KEY = ['assets', 'list'] as const;
@@ -91,7 +92,7 @@ type FormState = typeof emptyForm;
 
 export default function AssetsPage() {
   return (
-    <Suspense fallback={<div className="py-16 text-center text-sm text-neutral-500">Loading assets…</div>}>
+    <Suspense fallback={<PlatformContentLoader />}>
       <AssetsPageContent />
     </Suspense>
   );

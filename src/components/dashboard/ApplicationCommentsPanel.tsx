@@ -5,6 +5,7 @@ import { Loader2, MessageSquare, Send } from 'lucide-react';
 import type { ApplicationCommentItem } from '@/app/api/applications/[id]/comments/route';
 import type { MentionUser } from '@/app/api/applications/mention-users/route';
 import { toast } from '@/components/ui/toast';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 function relativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -195,9 +196,7 @@ export function ApplicationCommentsPanel({ applicationId }: { applicationId: str
       </h3>
 
       {loading ? (
-        <div className="flex items-center gap-2 py-2 text-sm text-neutral-400">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading discussion…
-        </div>
+        <PlatformContentLoader />
       ) : comments.length === 0 ? (
         <p className="mb-3 rounded-lg bg-neutral-50 px-3 py-3 text-sm text-neutral-500">
           No comments yet. Start the discussion and @mention a teammate.

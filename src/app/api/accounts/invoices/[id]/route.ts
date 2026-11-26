@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import { withAccountsTenant } from '@/lib/accounts-tenant-api';
 import { getAccountsAccess } from '@/lib/accounts-access';
 import { computeInvoiceVatFromLines } from '@/lib/accounts-invoice-totals';
 import { sumCreditTotalForInvoice } from '@/lib/accounts-credit-note-totals';
+import { parseInvoiceLineInput } from '@/lib/accounts-invoice-line-draft';
 import { reportApiError } from '@/lib/monitoring';
 import {
   paymentBankForAccountId,
@@ -116,6 +118,9 @@ export async function GET(
           id: l.id,
           item: l.item,
           description: l.description,
+          quantity: String(l.quantity),
+          unit: l.unit,
+          unitPriceExVat: l.unitPriceExVat != null ? String(l.unitPriceExVat) : null,
           amountExVat: String(l.amountExVat),
           sortOrder: l.sortOrder,
           lineNo: i + 1,
@@ -292,30 +297,31 @@ export async function PATCH(
           : null;
     }
 
-    const lineCreates: { item: string; description: string | null; amountExVat: string; sortOrder: number }[] = [];
+    const lineCreates: {
+      item: string;
+      description: string | null;
+      quantity: Prisma.Decimal;
+      unit: string | null;
+      unitPriceExVat: Prisma.Decimal;
+      amountExVat: Prisma.Decimal;
+      sortOrder: number;
+    }[] = [];
     if (hasLines) {
       if (!Array.isArray(payload.lines) || payload.lines.length < 1) {
         return NextResponse.json({ error: 'At least one line item is required.' }, { status: 400 });
       }
       for (let i = 0; i < payload.lines.length; i++) {
-        const row = payload.lines[i];
-        if (!row || typeof row !== 'object') {
-          return NextResponse.json({ error: 'Invalid line item.' }, { status: 400 });
-        }
-        const r = row as Record<string, unknown>;
-        const item = typeof r.item === 'string' ? r.item.trim() : '';
-        if (!item) {
-          return NextResponse.json({ error: 'Each line must have an item description.' }, { status: 400 });
-        }
-        const amtRaw = r.amountExVat;
-        const amt = typeof amtRaw === 'number' ? amtRaw : parseFloat(String(amtRaw ?? ''));
-        if (!Number.isFinite(amt) || amt <= 0) {
-          return NextResponse.json({ error: 'Each line must have a positive amount (ex-VAT).' }, { status: 400 });
+        const parsed = parseInvoiceLineInput(payload.lines[i]);
+        if (!parsed.ok) {
+          return NextResponse.json({ error: parsed.error }, { status: 400 });
         }
         lineCreates.push({
-          item,
-          description: typeof r.description === 'string' ? r.description.trim() || null : null,
-          amountExVat: (Math.round(amt * 100) / 100).toFixed(2),
+          item: parsed.line.item,
+          description: parsed.line.description,
+          quantity: new Prisma.Decimal(parsed.line.quantity),
+          unit: parsed.line.unit,
+          unitPriceExVat: new Prisma.Decimal(parsed.line.unitPriceExVat.toFixed(2)),
+          amountExVat: new Prisma.Decimal(parsed.line.amountExVat.toFixed(2)),
           sortOrder: i,
         });
       }
@@ -359,6 +365,9 @@ export async function PATCH(
               invoiceId: id,
               item: l.item,
               description: l.description,
+              quantity: l.quantity,
+              unit: l.unit,
+              unitPriceExVat: l.unitPriceExVat,
               amountExVat: l.amountExVat,
               sortOrder: l.sortOrder,
             })),

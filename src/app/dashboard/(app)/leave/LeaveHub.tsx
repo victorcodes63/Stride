@@ -4,6 +4,7 @@ import { CalendarOff } from 'lucide-react';
 import { EmployeeLeavePanel } from '@/components/dashboard/leave/EmployeeLeavePanel';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 /**
  * Time & Attendance → Leave is the Employee workforce queue (payroll inputs).
@@ -17,7 +18,7 @@ export default function LeaveHubPage() {
         title="Leave"
         description="Workforce leave queue, calendar, accruals, and liability."
       />
-      <Suspense fallback={<div className="py-16 text-center text-sm text-neutral-500">Loading leave…</div>}>
+      <Suspense fallback={<PlatformContentLoader />}>
         <EmployeeLeavePanel orgWide />
       </Suspense>
     </DashboardPage>

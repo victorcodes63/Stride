@@ -26,6 +26,7 @@ import { DashboardTableToolbar } from '@/components/dashboard/DashboardDataTable
 import { DISCIPLINARY_STATUSES, GRIEVANCE_STATUSES, JURISDICTION_POLICIES } from '@/lib/east-africa-hr-policy';
 import { StrideSelect } from '@/components/ui/stride-select';
 import { toDisplayLabel } from '@/lib/format-label';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type CaseRow = {
   id: string;
@@ -63,7 +64,7 @@ export type DisciplinaryPageProps = {
 
 export default function DisciplinaryPage(props: DisciplinaryPageProps = {}) {
   return (
-    <Suspense fallback={<div className="py-16 text-center text-sm text-neutral-500">Loading…</div>}>
+    <Suspense fallback={<PlatformContentLoader />}>
       <DisciplinaryPageContent {...props} />
     </Suspense>
   );

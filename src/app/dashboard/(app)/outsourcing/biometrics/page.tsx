@@ -15,6 +15,7 @@ import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader'
 import { dashboardFilterSelectClass } from '@/components/dashboard/DashboardFilterBar';
 import { OutsourcingClientSwitcher } from '@/components/outsourcing/OutsourcingClientSwitcher';
 import { useOutsourcingClient } from '@/hooks/use-outsourcing-client';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type Device = {
   id: string;
@@ -158,7 +159,7 @@ function OutsourcingBiometricsContent() {
 
 export default function OutsourcingBiometricsPage() {
   return (
-    <Suspense fallback={<div className="py-16 text-center text-sm text-neutral-500">Loading biometrics…</div>}>
+    <Suspense fallback={<PlatformContentLoader />}>
       <OutsourcingBiometricsContent />
     </Suspense>
   );

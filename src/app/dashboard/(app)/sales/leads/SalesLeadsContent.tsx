@@ -19,6 +19,7 @@ import {
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { DASHBOARD_SURFACE_CLASS } from '@/lib/dashboard-layout';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import {
   LeadRatingBadge,
   SalesDrawer,
@@ -1011,27 +1012,5 @@ function leadToScoreInput(lead: Lead) {
 }
 
 function LeadsSkeleton() {
-  return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="dashboard-stat-card">
-            <div className="h-3 w-20 animate-pulse rounded bg-[var(--dash-border)]" />
-            <div className="mt-3 h-6 w-16 animate-pulse rounded bg-[var(--dash-border)]" />
-          </div>
-        ))}
-      </div>
-      <div className={`${DASHBOARD_SURFACE_CLASS} p-4`}>
-        <div className="space-y-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-4">
-              <div className="h-4 flex-1 animate-pulse rounded bg-[var(--dash-border)]" />
-              <div className="h-4 w-24 animate-pulse rounded bg-[var(--dash-border)]" />
-              <div className="h-4 w-16 animate-pulse rounded bg-[var(--dash-border)]" />
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
+  return <PlatformContentLoader />;
 }

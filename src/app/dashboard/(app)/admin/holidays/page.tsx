@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type Holiday = {
  id: string;
@@ -158,7 +159,7 @@ export default function AdminHolidaysPage() {
  <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
  <div className="dashboard-stat-card">
  {loading ? (
- <p className="text-sm text-neutral-500">Loading holidays...</p>
+ <PlatformContentLoader />
  ) : view === 'table' ? (
  <table className="data-table dashboard-data-table w-full text-sm">
  <thead className="bg-neutral-50 text-neutral-600">

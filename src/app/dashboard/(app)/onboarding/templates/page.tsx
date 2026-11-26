@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Loader2, Plus, Trash2 } from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { dashboardFilterSelectClass } from '@/components/dashboard/DashboardFilterBar';
 import { StrideSelect } from '@/components/ui/stride-select';
 
@@ -239,7 +240,7 @@ export default function OnboardingTemplatesPage() {
         <div className="dashboard-surface shadow-sm p-4">
           <h2 className="text-sm font-semibold text-neutral-900">Templates</h2>
           {loading ? (
-            <p className="mt-4 text-sm text-neutral-500">Loading…</p>
+            <PlatformContentLoader />
           ) : (
             <ul className="mt-3 space-y-1">
               {templates.map((t) => (

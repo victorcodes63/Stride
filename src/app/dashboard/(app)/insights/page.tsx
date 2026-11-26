@@ -6,6 +6,7 @@ import { Plus, Pencil, Trash2, Loader2, BookOpen, ExternalLink } from 'lucide-re
 import { INSIGHTS_EXAMPLES } from '@/data/insights-examples';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type InsightItem = {
  id: string;
@@ -137,9 +138,7 @@ export default function DashboardInsightsPage() {
  )}
 
  {loading ? (
- <div className="flex items-center justify-center py-16">
- <Loader2 className="w-8 h-8 text-primary-600 animate-spin" />
- </div>
+ <PlatformContentLoader />
  ) : list.length === 0 ? (
  <div className="dashboard-surface shadow-sm p-8 sm:p-12 text-center">
  <BookOpen className="w-12 h-12 text-neutral-300 mx-auto mb-4" />

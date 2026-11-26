@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { CreateOnboardingTaskModal } from '@/components/onboarding/CreateOnboardingTaskModal';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { TaskDetailDrawer } from '@/components/onboarding/TaskDetailDrawer';
 import { TaskAvatar } from '@/components/onboarding/TaskAvatar';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
@@ -493,10 +494,7 @@ export default function TasksPage() {
         ) : null}
 
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-16 text-sm text-neutral-500">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Loading tasks…
-          </div>
+          <PlatformContentLoader />
         ) : visibleTasks.length === 0 ? (
           <DashboardTableEmpty
             icon={<ClipboardList className="h-8 w-8 text-neutral-300" aria-hidden />}

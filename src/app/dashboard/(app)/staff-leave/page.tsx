@@ -43,6 +43,7 @@ import {
 import { StaffLeaveTeamCalendar } from '@/components/dashboard/staff-leave/StaffLeaveTeamCalendar';
 import { StaffLeaveLedger } from '@/components/dashboard/staff-leave/StaffLeaveLedger';
 import { StaffLeaveRequestModal } from '@/components/dashboard/staff-leave/StaffLeaveRequestModal';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type BalanceRow = {
   id: string;
@@ -95,7 +96,7 @@ function metaSummary(meta: StaffLeaveMeta | null): string {
 
 export default function StaffLeavePage() {
   return (
-    <Suspense fallback={<div className="py-16 text-center text-sm text-neutral-500">Loading leave…</div>}>
+    <Suspense fallback={<PlatformContentLoader />}>
       <StaffLeavePageContent />
     </Suspense>
   );

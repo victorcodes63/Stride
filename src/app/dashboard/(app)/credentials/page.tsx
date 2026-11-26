@@ -39,6 +39,7 @@ import { DashboardStatCard, DashboardStatGrid } from '@/components/dashboard/Das
 import { StrideSelect } from '@/components/ui/stride-select';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { toast } from '@/components/ui/toast';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type EmployeeOption = {
   id: string;
@@ -107,7 +108,7 @@ type FormState = typeof emptyForm;
 
 export default function CredentialsPage() {
   return (
-    <Suspense fallback={<div className="w-full min-w-0 py-16 text-center text-sm text-neutral-500">Loading credentials…</div>}>
+    <Suspense fallback={<PlatformContentLoader />}>
       <CredentialsPageContent />
     </Suspense>
   );

@@ -20,6 +20,7 @@ import {
   DashboardTableToolbar,
   DashboardTableViewport,
 } from '@/components/dashboard/DashboardDataTable';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { isPublicDemoMode } from '@/lib/deployment-flags';
 import { jdManualImportTemplateJson } from '@/lib/performance/jd/jd-manual-import';
 import type { JobDescriptionDto, JobDescriptionInput } from '@/lib/performance/jd/types';
@@ -366,11 +367,7 @@ export function JdLibraryContent() {
         </DashboardTableToolbar>
         <DashboardTableViewport>
           {loading ? (
-            <div className="space-y-2 p-4">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="h-12 w-full animate-pulse rounded-lg bg-[var(--dash-surface-muted)]" />
-              ))}
-            </div>
+            <PlatformContentLoader />
           ) : (
             <DashboardTable>
               <thead>

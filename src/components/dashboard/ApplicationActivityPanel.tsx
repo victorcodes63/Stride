@@ -1,9 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { History, Loader2, ArrowRight } from 'lucide-react';
+import {
+  useEffect,
+  useState } from 'react';
+import { History,
+  ArrowRight
+} from 'lucide-react';
 import type { ApplicationActivityItem } from '@/app/api/applications/[id]/activity/route';
 import { APPLICATION_STATUS_META, isApplicationStatus } from '@/lib/ats-status';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 function relativeTime(iso: string): string {
   const then = new Date(iso).getTime();
@@ -62,9 +67,7 @@ export function ApplicationActivityPanel({
         Activity
       </h3>
       {loading ? (
-        <div className="flex items-center gap-2 py-3 text-sm text-neutral-400">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading activity…
-        </div>
+        <PlatformContentLoader />
       ) : items.length === 0 ? (
         <p className="rounded-lg bg-neutral-50 px-3 py-3 text-sm text-neutral-500">
           No status changes recorded yet.

@@ -18,6 +18,7 @@ import {
 } from '@phosphor-icons/react';
 import { JobListing, JobSearchFilters } from '@/types/ats';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { useATS } from '@/lib/use-ats';
 import { usePublicBrand } from '@/components/BrandProvider';
 
@@ -100,15 +101,6 @@ function JobBadge({ children, variant = 'default' }: { children: React.ReactNode
     </span>
   );
 }
-
-const SkeletonRow = () => (
-  <div className="flex animate-pulse items-center gap-4 border-b border-pub-border px-4 py-4 last:border-b-0 sm:px-5">
-    <div className="min-w-0 flex-1 space-y-2">
-      <div className="h-4 w-2/3 rounded bg-pub-border" />
-      <div className="h-3 w-1/2 rounded bg-pub-surface-muted" />
-    </div>
-  </div>
-);
 
 export default function DynamicJobListings({
   initialFilters = {},
@@ -418,22 +410,7 @@ export default function DynamicJobListings({
         </div>
       )}
 
-      {loading && (
-        <div
-          className={`mt-4 overflow-hidden rounded-xl border border-pub-border bg-white shadow-sm ${view === 'grid' ? 'grid gap-0 sm:grid-cols-2' : ''}`}
-        >
-          {[...Array(4)].map((_, i) =>
-            view === 'grid' ? (
-              <div key={i} className="animate-pulse border-b border-pub-border p-5 sm:border-b-0 sm:border-r">
-                <div className="mb-3 h-4 w-2/3 rounded bg-pub-border" />
-                <div className="h-3 w-1/2 rounded bg-pub-surface-muted" />
-              </div>
-            ) : (
-              <SkeletonRow key={i} />
-            ),
-          )}
-        </div>
-      )}
+      {loading && <PlatformContentLoader />}
 
       {!loading && fetchError && (
         <div className="mt-4 flex flex-col items-center justify-center rounded-xl border border-pub-border bg-white py-16 text-center shadow-sm">

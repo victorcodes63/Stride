@@ -4,6 +4,7 @@ import { FormEvent, type ReactNode, useCallback, useEffect, useState } from 'rea
 import { BriefcaseBusiness, Loader2, Save, UserRound, Wallet } from 'lucide-react';
 import { DashboardPage, DashboardPageHeader } from '@/components/dashboard/DashboardPage';
 import { toast } from '@/components/ui/toast';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type ProfileResponse = {
   id: string;
@@ -161,18 +162,7 @@ export default function MyProfilePage() {
   };
 
   if (loading) {
-    return (
-      <DashboardPage>
-        <DashboardPageHeader
-          {...PROFILE_HEADER}
-          description="Your staff details for leave reporting and workplace records."
-        />
-        <div className="flex items-center gap-2 text-sm text-[var(--dash-text-muted)]">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading your profile…
-        </div>
-      </DashboardPage>
-    );
+    return <PlatformContentLoader />;
   }
 
   if (error && !profile) {

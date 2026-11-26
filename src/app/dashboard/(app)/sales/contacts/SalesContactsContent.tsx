@@ -16,6 +16,7 @@ import {
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { DASHBOARD_STAT_CARD_CLASS, DASHBOARD_SURFACE_CLASS } from '@/lib/dashboard-layout';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { StrideSelect } from '@/components/ui/stride-select';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { toast } from '@/components/ui/toast';
@@ -376,19 +377,7 @@ function StatCard({
 }
 
 function ContactsSkeleton() {
-  return (
-    <div className={`overflow-hidden ${DASHBOARD_SURFACE_CLASS} shadow-sm`}>
-      <div className="animate-pulse divide-y divide-[var(--dash-border)]">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="flex items-center gap-4 px-4 py-4">
-            <div className="h-4 w-40 rounded bg-[var(--dash-surface-muted)]" />
-            <div className="h-4 w-28 rounded bg-[var(--dash-surface-muted)]" />
-            <div className="ml-auto h-4 w-24 rounded bg-[var(--dash-surface-muted)]" />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  return <PlatformContentLoader />;
 }
 
 const EMPTY_FORM: ContactFormValues = {

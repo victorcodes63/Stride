@@ -2,8 +2,9 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { CalendarDays, Check, ChevronDown, ChevronRight, Download, Loader2, X } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, ChevronRight, Download, X } from 'lucide-react';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 import { DashboardAsyncState, DashboardInlineLoading } from '@/components/dashboard/DashboardAsyncState';
 import {
@@ -463,9 +464,7 @@ export function EmployeeLeavePanel({ orgWide = false }: { orgWide?: boolean }) {
                           <tr className="border-t border-neutral-50 bg-neutral-50/40">
                             <td colSpan={5} className="px-4 py-4">
                               {detail === 'loading' || detail === undefined ? (
-                                <div className="flex items-center gap-2 py-6 text-sm text-neutral-500">
-                                  <Loader2 className="h-4 w-4 animate-spin" /> Loading leave detail…
-                                </div>
+                                <PlatformContentLoader />
                               ) : detail === 'error' ? (
                                 <div className="py-6 text-sm text-red-600">
                                   Could not load detail.{' '}

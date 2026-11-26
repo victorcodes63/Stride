@@ -16,6 +16,7 @@ import {
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type PortalRole = 'employee' | 'manager' | 'hr';
 type PortalAccount = {
@@ -279,9 +280,7 @@ export default function PortalAccountsPage() {
  </div>
 
  {loading ? (
- <div className="py-16 flex items-center justify-center">
- <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
- </div>
+ <PlatformContentLoader />
  ) : (
  <div className="overflow-x-auto">
  <table className="data-table dashboard-data-table w-full min-w-[900px]">

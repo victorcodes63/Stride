@@ -11,6 +11,7 @@ import {
 } from '@/components/dashboard/DashboardDataTable';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type Device = {
   id: string;
@@ -117,7 +118,7 @@ function EmployeeBiometricsContent() {
 
 export default function BiometricDevicesPage() {
   return (
-    <Suspense fallback={<div className="py-16 text-center text-sm text-neutral-500">Loading biometrics…</div>}>
+    <Suspense fallback={<PlatformContentLoader />}>
       <EmployeeBiometricsContent />
     </Suspense>
   );

@@ -11,6 +11,7 @@ import {
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { useOutsourcingClient } from '@/hooks/use-outsourcing-client';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type JobDetail = {
   id: string;
@@ -178,9 +179,7 @@ function OutsourcingJobDetailContent() {
 export default function OutsourcingJobDetailPage() {
   return (
     <Suspense
-      fallback={
-        <div className="py-16 text-center text-sm text-neutral-500">Loading job…</div>
-      }
+      fallback={<PlatformContentLoader />}
     >
       <OutsourcingJobDetailContent />
     </Suspense>

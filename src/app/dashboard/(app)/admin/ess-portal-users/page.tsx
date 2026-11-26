@@ -6,6 +6,7 @@ import type { EssPortalRole, EssPortalUserSummary } from '@/types/dashboard';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 const ROLE_OPTIONS: { value: EssPortalRole; label: string }[] = [
  { value: 'employee', label: 'Employee' },
@@ -162,9 +163,7 @@ export default function EssPortalUsersPage() {
  />
  </div>
  {loading ? (
- <div className="py-16 flex items-center justify-center">
- <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
- </div>
+ <PlatformContentLoader />
  ) : (
  <div className="overflow-x-auto">
  <table className="data-table dashboard-data-table w-full text-left min-w-[860px]">

@@ -3,7 +3,8 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { FileText, FileSpreadsheet, Loader2, AlertCircle, Plus, Search, Receipt } from 'lucide-react';
+import { FileText, FileSpreadsheet, AlertCircle, Plus, Search, Receipt } from 'lucide-react';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import useEntityConfig, { useDisplayMoney } from '@/hooks/useEntityConfig';
 import { EntityContextBanner } from '@/components/EntityContextBanner';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
@@ -107,8 +108,10 @@ function AccountsInvoicesPageInner() {
  description={
  <>
  <EntityContextBanner />
+ <p>
  Open an invoice for PDF, lines, and payments. {entityConfig.tax.vatLabel} is rounded per line
  (ex-VAT × rate, 2 dp).
+ </p>
  </>
  }
  actions={
@@ -159,12 +162,7 @@ function AccountsInvoicesPageInner() {
  <InvoicesBillingWorkspace invoices={workspaceStats} filteredCount={filteredInvoices.length} />
  )}
 
- {loading && (
- <div className="flex items-center gap-2 text-neutral-600 py-12 justify-center">
- <Loader2 className="w-5 h-5 animate-spin" />
- Loading invoices…
- </div>
- )}
+ {loading && <PlatformContentLoader />}
 
  {!loading && error && (
  <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex gap-3 items-start">
@@ -314,12 +312,7 @@ function AccountsInvoicesPageInner() {
 export default function AccountsInvoicesPage() {
  return (
  <Suspense
- fallback={
- <div className="flex items-center gap-2 text-neutral-600 py-12 justify-center">
- <Loader2 className="w-5 h-5 animate-spin" />
- Loading invoices…
- </div>
- }
+ fallback={<PlatformContentLoader />}
  >
  <AccountsInvoicesPageInner />
  </Suspense>

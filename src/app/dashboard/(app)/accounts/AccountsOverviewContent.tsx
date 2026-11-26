@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, ArrowRight, Loader2 } from 'lucide-react';
+import { AlertCircle, ArrowRight } from 'lucide-react';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { ModuleHomeContent } from '@/components/dashboard/module-home/ModuleHomeContent';
 import { DashboardPageSection } from '@/components/dashboard/DashboardPage';
 
@@ -75,10 +76,7 @@ export default function AccountsOverviewContent() {
         ) : null}
 
         {loading ? (
-          <div className="flex items-center justify-center py-12 text-[var(--dash-text-muted)]">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            Loading invoices…
-          </div>
+          <PlatformContentLoader compact />
         ) : (
           <div className="dashboard-panel overflow-hidden">
             {recentInvoices.length === 0 ? (

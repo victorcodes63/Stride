@@ -40,49 +40,9 @@ export function DashboardEmptyState({
 
 type SkeletonVariant = 'list' | 'detail' | 'stats';
 
-export function DashboardPageSkeleton({ variant = 'list' }: { variant?: SkeletonVariant }) {
-  if (variant === 'stats') {
-    return (
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="dashboard-stat-card animate-pulse">
-            <div className="mb-2 h-3 w-20 rounded bg-neutral-200" />
-            <div className="h-7 w-16 rounded bg-neutral-200" />
-          </div>
-        ))}
-      </div>
-    );
-  }
-
-  if (variant === 'detail') {
-    return (
-      <div className="dashboard-surface animate-pulse p-6">
-        <div className="mb-4 h-5 w-48 rounded bg-neutral-200" />
-        <div className="space-y-3">
-          <div className="h-4 w-full rounded bg-neutral-100" />
-          <div className="h-4 w-5/6 rounded bg-neutral-100" />
-          <div className="h-4 w-2/3 rounded bg-neutral-100" />
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="dashboard-surface animate-pulse overflow-hidden">
-      <div className="border-b border-neutral-200/80 px-4 py-4 sm:px-5">
-        <div className="h-9 w-full max-w-md rounded-lg bg-neutral-200" />
-      </div>
-      <div className="space-y-0 px-4 py-3 sm:px-5">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="flex gap-4 border-b border-neutral-100 py-3 last:border-0">
-            <div className="h-4 flex-1 rounded bg-neutral-100" />
-            <div className="h-4 w-24 rounded bg-neutral-100" />
-            <div className="h-4 w-20 rounded bg-neutral-100" />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+/** Page loading state — branded spinner, centered on the viewport. */
+export function DashboardPageSkeleton(_props: { variant?: SkeletonVariant } = {}) {
+  return <PlatformContentLoader />;
 }
 
 export function DashboardAsyncState({
@@ -101,7 +61,7 @@ export function DashboardAsyncState({
   children: ReactNode;
 }) {
   if (status === 'loading') {
-    return <>{loading ?? <DashboardPageSkeleton variant="list" />}</>;
+    return <>{loading ?? <PlatformContentLoader />}</>;
   }
 
   if (status === 'error') {

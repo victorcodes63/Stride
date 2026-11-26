@@ -15,6 +15,7 @@ import useEntityConfig, { useDisplayMoney } from '@/hooks/useEntityConfig';
 import { EntityContextBanner } from '@/components/EntityContextBanner';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type Line = {
  id: string;
@@ -187,12 +188,7 @@ export default function VendorBillDetailPage() {
  };
 
  if (loading) {
- return (
- <div className="flex items-center gap-2 text-neutral-600 py-12">
- <Loader2 className="w-5 h-5 animate-spin" />
- Loading bill…
- </div>
- );
+ return <PlatformContentLoader />;
  }
 
  if (error || !data) {

@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import { ArrowLeft, CheckCircle2, Loader2, XCircle } from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { dashStatusChip, type DashStatusTone } from '@/lib/dashboard-status-chips';
 import { parseFormFields } from '@/components/onboarding/DynamicForm';
 
@@ -105,9 +106,7 @@ export default function SubmissionReviewPage() {
       ) : null}
 
       {loading ? (
-        <div className="dashboard-surface flex items-center gap-2 p-6 text-sm text-neutral-500">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading…
-        </div>
+        <PlatformContentLoader />
       ) : submission ? (
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-2">

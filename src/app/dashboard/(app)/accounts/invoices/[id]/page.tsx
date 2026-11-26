@@ -8,7 +8,6 @@ import {
  AlertCircle,
  Printer,
  Download,
- Eye,
  CheckCircle2,
  CircleDashed,
  CircleOff,
@@ -23,9 +22,12 @@ import type { PaymentAccountRow } from '@/lib/payment-accounts';
 import useEntityConfig, { useDisplayMoney } from '@/hooks/useEntityConfig';
 import { EntityContextBanner } from '@/components/EntityContextBanner';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import {
   emptyInvoiceLineDraft,
+  INVOICE_LINE_UNIT_SUGGESTIONS,
+  invoiceLineDraftFromSaved,
   invoiceLineDraftsToAmounts,
   invoiceLineDraftsToPayload,
   lineTotalExVat,
@@ -38,6 +40,9 @@ type Line = {
  lineNo: number;
  item: string;
  description: string | null;
+ quantity?: string | number;
+ unit?: string | null;
+ unitPriceExVat?: string | number | null;
  amountExVat: string;
 };
 
@@ -197,12 +202,7 @@ export default function AccountsInvoiceDetailPage() {
  notes: data.notes ?? '',
  totalOverrideIncVat:
  data.totalOverrideIncVat != null ? String(Number(data.totalOverrideIncVat)) : '',
- lines: data.lines.map((l) => ({
- item: l.item,
- description: l.description ?? '',
- amountExVat: String(Number(l.amountExVat)),
- quantity: '',
- })),
+    lines: data.lines.map((l) => invoiceLineDraftFromSaved(l)),
  });
  }, [data]);
 
@@ -287,14 +287,14 @@ export default function AccountsInvoiceDetailPage() {
  }
  setSavingEdit(true);
  try {
- const payload: {
+        const payload: {
  issueDate: string;
  dueDate: string | null;
  taxDate: string | null;
  vatRateBps: number;
  notes: string;
  totalOverrideIncVat: number | null;
- lines: { item: string; description: string | null; amountExVat: number }[];
+ lines: ReturnType<typeof invoiceLineDraftsToPayload>;
  } = {
  issueDate: editForm.issueDate,
  dueDate: editForm.dueDate || null,
@@ -302,16 +302,14 @@ export default function AccountsInvoiceDetailPage() {
  vatRateBps: editForm.vatRateBps,
  notes: editForm.notes,
  totalOverrideIncVat: editManualTotalOverride,
- lines: validLines.map((l) => ({
- item: l.item,
- description: l.description ?? null,
- amountExVat: l.amountExVat,
- })),
+ lines: validLines,
  };
  if (editRoundToWholeKes && editRoundingPreview) {
  payload.lines.push({
  item: 'Rounding adjustment',
  description: `Auto-added to round invoice total (incl. VAT) to whole ${entityConfig.currency.code} for ${entityConfig.payroll.taxAuthority} filing alignment.`,
+ quantity: 1,
+ unitPriceExVat: editRoundingPreview.adjExVat,
  amountExVat: editRoundingPreview.adjExVat,
  });
  }
@@ -333,12 +331,7 @@ export default function AccountsInvoiceDetailPage() {
  };
 
  if (loading) {
- return (
- <div className="flex items-center gap-2 text-neutral-600 py-12">
- <Loader2 className="w-5 h-5 animate-spin" />
- Loading invoice…
- </div>
- );
+ return <PlatformContentLoader />;
  }
 
  if (error || !data) {
@@ -429,15 +422,10 @@ export default function AccountsInvoiceDetailPage() {
  Edit
  </button>
  ) : null}
- <a
- href={`/api/accounts/invoices/${id}/pdf?disposition=inline`}
- target="_blank"
- rel="noopener noreferrer"
- className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-300 bg-white text-sm font-medium text-neutral-800 hover:bg-neutral-50 transition-colors"
- >
- <Eye className="w-4 h-4" />
- Open PDF
- </a>
+ <InvoicePdfEmbed
+ pdfUrl={`/api/accounts/invoices/${id}/pdf?disposition=inline`}
+ title={`Invoice #${data.invoiceNumber} PDF`}
+ />
  <a
  href={`/api/accounts/invoices/${id}/pdf`}
  download
@@ -463,8 +451,7 @@ export default function AccountsInvoiceDetailPage() {
  </div>
  </div>
 
- <div className="grid lg:grid-cols-6 gap-6 items-start">
- <aside className="lg:col-span-4 space-y-4 print:hidden min-w-0">
+ <aside className="space-y-4 print:hidden min-w-0">
  <div
  className="dashboard-surface px-4 py-3 shadow-sm"
  role="region"
@@ -605,6 +592,11 @@ export default function AccountsInvoiceDetailPage() {
  </label>
  </div>
  <div className="space-y-2">
+ <datalist id="invoice-line-unit-suggestions">
+ {INVOICE_LINE_UNIT_SUGGESTIONS.map((u) => (
+ <option key={u} value={u} />
+ ))}
+ </datalist>
  {editForm.lines.map((line, idx) => (
  <div key={idx} className="grid grid-cols-12 gap-2 items-start">
  <input
@@ -623,7 +615,7 @@ export default function AccountsInvoiceDetailPage() {
  }
  />
  <input
- className="col-span-3 rounded-md border border-neutral-300 px-2 py-1.5"
+ className="col-span-2 rounded-md border border-neutral-300 px-2 py-1.5"
  placeholder="Description"
  value={line.description}
  onChange={(e) =>
@@ -639,11 +631,11 @@ export default function AccountsInvoiceDetailPage() {
  />
  <input
  type="number"
- min={0.01}
- step="1"
+ min={0.001}
+ step="0.001"
  className="col-span-1 rounded-md border border-neutral-300 px-2 py-1.5"
- placeholder="Qty (opt.)"
- title="Quantity (optional)"
+ placeholder="Qty"
+ title="Quantity"
  value={line.quantity}
  onChange={(e) =>
  setEditForm((f) =>
@@ -656,13 +648,31 @@ export default function AccountsInvoiceDetailPage() {
  )
  }
  />
+ <input
+ className="col-span-2 rounded-md border border-neutral-300 px-2 py-1.5"
+ list="invoice-line-unit-suggestions"
+ placeholder="Unit"
+ maxLength={16}
+ title="Unit (hrs, days, months, pcs, lot)"
+ value={line.unit}
+ onChange={(e) =>
+ setEditForm((f) =>
+ f
+ ? {
+ ...f,
+ lines: f.lines.map((l, i) => (i === idx ? { ...l, unit: e.target.value } : l)),
+ }
+ : f
+ )
+ }
+ />
  <div className="col-span-3">
  <input
  type="number"
  min={0.01}
  step={0.01}
  className="w-full rounded-md border border-neutral-300 px-2 py-1.5"
- placeholder="Amount ex-VAT"
+ placeholder="Unit price ex-VAT"
  value={line.amountExVat}
  onChange={(e) =>
  setEditForm((f) =>
@@ -675,8 +685,7 @@ export default function AccountsInvoiceDetailPage() {
  )
  }
  />
- {line.quantity.trim() !== '' &&
- lineTotalExVat(line.amountExVat, line.quantity) != null &&
+ {lineTotalExVat(line.amountExVat, line.quantity) != null &&
  parseInvoiceLineQuantity(line.quantity) !== 1 ? (
  <p className="mt-0.5 text-[10px] text-neutral-500 tabular-nums">
  Line: {lineTotalExVat(line.amountExVat, line.quantity)!.toLocaleString('en-KE', {
@@ -786,12 +795,7 @@ export default function AccountsInvoiceDetailPage() {
  notes: data.notes ?? '',
  totalOverrideIncVat:
  data.totalOverrideIncVat != null ? String(Number(data.totalOverrideIncVat)) : '',
- lines: data.lines.map((l) => ({
- item: l.item,
- description: l.description ?? '',
- amountExVat: String(Number(l.amountExVat)),
- quantity: '',
- })),
+    lines: data.lines.map((l) => invoiceLineDraftFromSaved(l)),
  });
  setEditRoundToWholeKes(false);
  }}
@@ -872,13 +876,6 @@ export default function AccountsInvoiceDetailPage() {
  )}
  </div>
  </aside>
-
- <InvoicePdfEmbed
- pdfUrl={`/api/accounts/invoices/${id}/pdf?disposition=inline`}
- title={`Invoice #${data.invoiceNumber} PDF`}
- className="lg:col-span-2 min-h-[min(80vh,720px)]"
- />
- </div>
  </DashboardPage>
  );
 }

@@ -1,8 +1,17 @@
 'use client';
 
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState } from 'react';
+import { AlertTriangle,
+  ChevronLeft,
+  ChevronRight
+} from 'lucide-react';
 import { toast } from '@/components/ui/toast';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type CalendarEntry = {
   id: string;
@@ -193,9 +202,7 @@ export function StaffLeaveTeamCalendar({ year: initialYear }: { year: number }) 
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center gap-2 py-16 text-sm text-neutral-500">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading calendar…
-        </div>
+        <PlatformContentLoader />
       ) : grouped.length === 0 ? (
         <p className="dashboard-surface rounded-xl p-10 text-center text-sm text-neutral-500 shadow-sm">
           Nobody is scheduled off in {MONTHS[month - 1]} {year}.

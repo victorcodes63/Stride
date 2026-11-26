@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { StrideSelect } from '@/components/ui/stride-select';
 
 type ClientRow = { id: string; name: string; currency: string };
@@ -269,12 +270,7 @@ function ReceiptsPageInner() {
  }, [clients]);
 
  if (clients === null) {
- return (
- <div className="flex items-center gap-2 text-[var(--dash-text-muted)] py-12">
- <Loader2 className="w-5 h-5 animate-spin" />
- Loading…
- </div>
- );
+ return <PlatformContentLoader />;
  }
 
  return (
@@ -548,9 +544,7 @@ function ReceiptsPageInner() {
  Filter only affects this list. The new receipt form uses its own client selection above.
  </p>
  {payments === null ? (
- <div className="flex justify-center py-12 text-[var(--dash-text-muted)]">
- <Loader2 className="w-5 h-5 animate-spin" />
- </div>
+ <PlatformContentLoader compact />
  ) : payments.length === 0 ? (
  <p className="p-8 text-center text-sm text-[var(--dash-text-muted)]">No receipts recorded yet.</p>
  ) : (
@@ -606,12 +600,7 @@ function ReceiptsPageInner() {
 export default function AccountsReceiptsPage() {
  return (
  <Suspense
- fallback={
- <div className="flex items-center gap-2 text-[var(--dash-text-muted)] py-12 justify-center">
- <Loader2 className="w-5 h-5 animate-spin" />
- Loading…
- </div>
- }
+ fallback={<PlatformContentLoader />}
  >
  <ReceiptsPageInner />
  </Suspense>

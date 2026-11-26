@@ -13,6 +13,7 @@ import { dashboardFilterSelectClass } from '@/components/dashboard/DashboardFilt
 import { OutsourcingClientSwitcher } from '@/components/outsourcing/OutsourcingClientSwitcher';
 import { StrideSelect } from '@/components/ui/stride-select';
 import { useOutsourcingClient } from '@/hooks/use-outsourcing-client';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 const inputClass =
   'w-full min-w-0 rounded-lg border border-neutral-300 px-3 py-2.5 text-sm text-neutral-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500/30';
@@ -196,9 +197,7 @@ function NewOutsourcingJobContent() {
 export default function NewOutsourcingJobPage() {
   return (
     <Suspense
-      fallback={
-        <div className="py-16 text-center text-sm text-neutral-500">Loading…</div>
-      }
+      fallback={<PlatformContentLoader />}
     >
       <NewOutsourcingJobContent />
     </Suspense>

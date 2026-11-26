@@ -8,6 +8,7 @@ import { DashboardTableToolbar } from '@/components/dashboard/DashboardDataTable
 import { dashboardFilterSelectClass } from '@/components/dashboard/DashboardFilterBar';
 import { OutsourcingClientSwitcher } from '@/components/outsourcing/OutsourcingClientSwitcher';
 import { useOutsourcingClient } from '@/hooks/use-outsourcing-client';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 function OutsourcingReportsContent() {
   const { clientId, clients, setClientId, showSwitcher } = useOutsourcingClient();
@@ -128,7 +129,7 @@ function OutsourcingReportsContent() {
 
 export default function OutsourcingReportsPage() {
   return (
-    <Suspense fallback={<div className="py-16 text-center text-sm text-neutral-500">Loading reports…</div>}>
+    <Suspense fallback={<PlatformContentLoader />}>
       <OutsourcingReportsContent />
     </Suspense>
   );

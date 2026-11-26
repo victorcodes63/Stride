@@ -1,14 +1,17 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState } from 'react';
 import {
   CheckSquare,
   Link2,
-  Loader2,
   Paperclip,
   Plus,
   Trash2,
-  X,
+  X
 } from 'lucide-react';
 import { DashboardDrawer } from '@/components/dashboard/DashboardDrawer';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -47,6 +50,7 @@ import {
   TASK_COLUMNS,
   TASK_STATUS_STYLES,
 } from '@/app/dashboard/(app)/projects/_lib/constants';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 export type PersonOption = { id: string; name: string };
 
@@ -373,10 +377,7 @@ export function TaskDrawer({
         }
       >
         {!task && loading ? (
-          <div className="flex items-center justify-center py-16 text-[var(--dash-text-muted)]">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            Loading…
-          </div>
+          <PlatformContentLoader />
         ) : task ? (
           <div className="space-y-6">
             <div className="grid gap-3 sm:grid-cols-2">

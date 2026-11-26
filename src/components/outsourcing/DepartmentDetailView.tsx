@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { ArrowLeft, Loader2, Pencil, Search, UserMinus, UserPlus, Users, X } from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { DashboardStatCard, DashboardStatGrid } from '@/components/dashboard/DashboardStatGrid';
 import { useOutsourcingClient } from '@/hooks/use-outsourcing-client';
 import { DepartmentFormModal, type DepartmentRecord } from '@/components/outsourcing/DepartmentFormModal';
@@ -134,12 +135,7 @@ export function DepartmentDetailView({ departmentId, backHref }: { departmentId:
   };
 
   if (loading) {
-    return (
-      <DashboardPage>
-        <div className="dashboard-surface h-40 animate-pulse shadow-sm" />
-        <div className="dashboard-surface mt-4 h-64 animate-pulse shadow-sm" />
-      </DashboardPage>
-    );
+    return <PlatformContentLoader />;
   }
 
   if (error && !detail) {
@@ -475,10 +471,7 @@ function AssignEmployeesModal({
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-2">
           {loading ? (
-            <div className="flex items-center gap-2 py-8 text-sm text-[var(--dash-text-muted)]">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Loading employees…
-            </div>
+            <PlatformContentLoader />
           ) : assignable.length === 0 ? (
             <p className="py-8 text-center text-sm text-[var(--dash-text-muted)]">
               {employees.length === 0 ? 'No employees for this client yet.' : 'Everyone is already in this department.'}

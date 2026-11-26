@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
@@ -132,7 +133,7 @@ function ResetPasswordForm() {
 export default function EssResetPasswordPage() {
   return (
     <div className="min-h-screen bg-[var(--ess-bg)] px-4 py-16">
-      <Suspense fallback={<div className="text-center text-sm text-[var(--ess-muted)]">Loading…</div>}>
+      <Suspense fallback={<PlatformContentLoader />}>
         <ResetPasswordForm />
       </Suspense>
     </div>

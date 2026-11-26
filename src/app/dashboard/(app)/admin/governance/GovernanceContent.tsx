@@ -1,18 +1,21 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useState } from 'react';
 import {
   Landmark,
-  Loader2,
   AlertCircle,
   Plus,
   CalendarDays,
   FileText,
-  ListTodo,
+  ListTodo
 } from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type Tab = 'meetings' | 'resolutions' | 'actions';
 
@@ -308,10 +311,7 @@ export default function GovernanceContent() {
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-16 text-[var(--dash-text-muted)]">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          Loading…
-        </div>
+        <PlatformContentLoader />
       ) : tab === 'meetings' ? (
         <div>
           <div className="mb-3 flex justify-end">

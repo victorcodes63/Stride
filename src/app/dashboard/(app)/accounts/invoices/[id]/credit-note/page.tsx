@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { AlertCircle, Loader2, Plus, Trash2 } from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { InvoiceDraftPdfPreview } from '@/components/accounts/InvoiceDraftPdfPreview';
 import { computeInvoiceVatFromLines } from '@/lib/accounts-invoice-totals';
 import { InvoicePaymentAccountSelect } from '@/components/accounts/InvoiceBankPanel';
@@ -140,6 +141,7 @@ export default function NewCreditNotePage() {
       item: l.item,
       amountExVat: l.amountExVat,
       quantity: '1',
+      unit: '',
       description: l.description,
     }));
     return {
@@ -214,12 +216,7 @@ export default function NewCreditNotePage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center gap-2 text-neutral-600 py-12">
-        <Loader2 className="w-5 h-5 animate-spin" />
-        Loading…
-      </div>
-    );
+    return <PlatformContentLoader />;
   }
 
   if (error || !inv) {
@@ -278,11 +275,14 @@ export default function NewCreditNotePage() {
         description={
           <>
             <EntityContextBanner />
-            Invoice #{inv.invoiceNumber} · {inv.clientName}. Remaining creditable:{' '}
-            <strong>{displayMoney(inv.remainingCreditable, inv.currency)}</strong> (incl. VAT).{' '}
-            {entityConfig.tax.whtLabel}: {entityConfig.tax.whtRates}.
+            <p>
+              Invoice #{inv.invoiceNumber} · {inv.clientName}. Remaining creditable:{' '}
+              <strong>{displayMoney(inv.remainingCreditable, inv.currency)}</strong> (incl. VAT).{' '}
+              {entityConfig.tax.whtLabel}: {entityConfig.tax.whtRates}.
+            </p>
           </>
         }
+        actions={<InvoiceDraftPdfPreview draft={previewDraft} />}
         className="mb-6"
       />
 
@@ -294,8 +294,7 @@ export default function NewCreditNotePage() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-6 gap-6 items-start">
-          <div className="lg:col-span-4 space-y-6 dashboard-surface p-5 sm:p-6 shadow-sm">
+        <div className="space-y-6 dashboard-surface p-5 sm:p-6 shadow-sm">
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="issue" className="block text-sm font-medium text-neutral-800 mb-1.5">
@@ -439,12 +438,6 @@ export default function NewCreditNotePage() {
               </Link>
             </div>
           </div>
-
-          <InvoiceDraftPdfPreview
-            draft={previewDraft}
-            className="lg:col-span-2 min-h-[min(80vh,720px)]"
-          />
-        </div>
       </form>
     </DashboardPage>
   );

@@ -20,7 +20,8 @@ import {
   ProjectVelocityChart,
   ProjectWorkloadChart,
 } from '@/components/dashboard/projects/ProjectCharts';
-import { ProjectEmptyState, ProjectSkeleton, ProjectStatSkeleton } from '@/components/dashboard/projects/ProjectEmptyState';
+import { ProjectEmptyState } from '@/components/dashboard/projects/ProjectEmptyState';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { toast } from '@/components/ui/toast';
 import { HEALTH_LABEL, HEALTH_STYLES, initials } from '@/app/dashboard/(app)/projects/_lib/constants';
 import type { ProjectHealth } from '@/types/projects';
@@ -224,10 +225,7 @@ export default function ProjectsOverviewContent() {
         ) : null}
 
         {loading ? (
-          <div className="space-y-6">
-            <ProjectStatSkeleton count={4} />
-            <ProjectSkeleton rows={3} />
-          </div>
+          <PlatformContentLoader />
         ) : empty ? (
           <ProjectEmptyState
             icon={Briefcase}

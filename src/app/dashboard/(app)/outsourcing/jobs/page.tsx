@@ -19,6 +19,7 @@ import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader'
 import { dashboardFilterSelectClass } from '@/components/dashboard/DashboardFilterBar';
 import { OutsourcingClientSwitcher } from '@/components/outsourcing/OutsourcingClientSwitcher';
 import { useOutsourcingClient } from '@/hooks/use-outsourcing-client';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type JobRow = {
   id: string;
@@ -164,7 +165,7 @@ function OutsourcingJobsContent() {
 
 export default function OutsourcingJobsPage() {
   return (
-    <Suspense fallback={<div className="py-16 text-center text-sm text-neutral-500">Loading jobs…</div>}>
+    <Suspense fallback={<PlatformContentLoader />}>
       <OutsourcingJobsContent />
     </Suspense>
   );

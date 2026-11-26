@@ -8,6 +8,7 @@ import { getModuleLabel, type ModuleKey } from '@/lib/modules';
 import { moduleUpgradeMessage, RAVEN_COMMERCIAL_CONTACT } from '@/lib/commercial-upgrade';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 function ModuleUnavailableContent() {
   const searchParams = useSearchParams();
@@ -64,13 +65,7 @@ function ModuleUnavailableContent() {
 export default function ModuleUnavailablePage() {
   return (
     <Suspense
-      fallback={
-        <DashboardPage>
-          <div className="mx-auto max-w-lg dashboard-surface p-8 text-center text-sm text-neutral-500">
-            Loading…
-          </div>
-        </DashboardPage>
-      }
+      fallback={<PlatformContentLoader />}
     >
       <ModuleUnavailableContent />
     </Suspense>

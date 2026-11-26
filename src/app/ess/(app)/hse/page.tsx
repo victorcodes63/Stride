@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { MapPin, ShieldAlert } from 'lucide-react';
 import { EssPageHeader } from '@/components/ess/EssPageHeader';
-import { EssEmptyState, EssSectionTitle } from '@/components/ess/EssUi';
+import { EssEmptyState, EssLoadingState, EssSectionTitle } from '@/components/ess/EssUi';
 import { EssStatusPill } from '@/components/ess/EssStatusPill';
 
 type HseReport = {
@@ -92,7 +92,7 @@ export default function EssHsePage() {
           subtitle="Severity, location, and current review status"
         />
         {loading ? (
-          <p className="ess-card-flat px-4 py-8 text-center text-sm text-[var(--ess-muted)]">Loading reports…</p>
+          <EssLoadingState />
         ) : items.length ? (
           <div className="space-y-3">
             {items.map((item) => (

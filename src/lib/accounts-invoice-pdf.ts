@@ -3,7 +3,7 @@
  * Supports pre-printed letterhead (blank top margin) or embedded company logo + identity block.
  */
 
-import { PDFDocument, PDFPage, StandardFonts, rgb, type RGB } from 'pdf-lib';
+import { PDFDocument, PDFPage, rgb, type RGB } from 'pdf-lib';
 import type { PDFFont } from 'pdf-lib';
 import type { PaymentAccountDetails } from '@/lib/payment-accounts';
 import type {
@@ -11,16 +11,50 @@ import type {
   InvoicePdfBranding,
   InvoiceStyle,
 } from '@/lib/invoice-setup-shared';
-import { resolveInvoicePanelBackground } from '@/lib/invoice-setup-shared';
+import { resolveInvoicePanelBackground, resolveInvoiceStyle } from '@/lib/invoice-setup-shared';
 import { embedImageFromUrl } from '@/lib/pdf-embed-image';
 import { DEFAULT_PRIMARY_COLOR, isValidHexColor, sanitizeHexColor } from '@/lib/brand-theme';
+import { generateLetterheadInvoicePdf } from '@/lib/accounts-invoice-pdf-letterhead';
+import { embedStrideSansFonts } from '@/lib/pdf-stride-fonts';
 
 export type AccountsInvoicePdfLine = {
   lineNo: number;
   item: string;
   description: string | null;
   amountExVat: string;
+  quantity?: number;
+  unit?: string | null;
+  unitPriceExVat?: number | null;
 };
+
+export function toAccountsInvoicePdfLine(
+  line: {
+    item: string;
+    description?: string | null;
+    amountExVat: string | number;
+    quantity?: string | number | null;
+    unit?: string | null;
+    unitPriceExVat?: string | number | null;
+  },
+  lineNo: number,
+): AccountsInvoicePdfLine {
+  const amount = Number(line.amountExVat);
+  const qtyRaw = line.quantity == null || line.quantity === '' ? 1 : Number(line.quantity);
+  const qty = Number.isFinite(qtyRaw) && qtyRaw > 0 ? qtyRaw : 1;
+  const priceRaw =
+    line.unitPriceExVat == null || line.unitPriceExVat === ''
+      ? amount
+      : Number(line.unitPriceExVat);
+  return {
+    lineNo,
+    item: line.item,
+    description: line.description ?? null,
+    amountExVat: String(line.amountExVat),
+    quantity: qty,
+    unit: line.unit?.trim() || null,
+    unitPriceExVat: Number.isFinite(priceRaw) ? priceRaw : null,
+  };
+}
 
 export type AccountsInvoicePdfKind = 'invoice' | 'credit_note';
 
@@ -149,7 +183,10 @@ function drawTextRight(
 }
 
 function resolveBranding(input?: Partial<InvoicePdfBranding>) {
-  const invoiceStyle: InvoiceStyle = input?.invoiceStyle ?? 'plain';
+  const invoiceStyle: InvoiceStyle = resolveInvoiceStyle(
+    input?.invoiceStyle,
+    input?.letterheadMode === 'embedded_logo' ? 'embedded_logo' : 'preprinted',
+  );
   const isPlain = invoiceStyle === 'plain';
   const letterheadMode: InvoiceLetterheadMode = isPlain
     ? 'preprinted'
@@ -372,14 +409,16 @@ function drawDocumentFooter(
 }
 
 export async function generateAccountsInvoicePdf(data: AccountsInvoicePdfInput): Promise<Uint8Array> {
+  if (data.branding?.invoiceStyle === 'letterhead') {
+    return generateLetterheadInvoicePdf(data);
+  }
   const doc = await PDFDocument.create();
   const pageSize: [number, number] = [595, 842];
   const firstPage = doc.addPage(pageSize);
   const pageHeight = firstPage.getSize().height;
   const width = firstPage.getSize().width;
 
-  const helvetica = await doc.embedFont(StandardFonts.Helvetica);
-  const helveticaBold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const { sans: helvetica, sansBold: helveticaBold } = await embedStrideSansFonts(doc);
 
   const margin = 56;
   const contentW = width - margin * 2;
@@ -674,13 +713,15 @@ export async function generateAccountsInvoicePdf(data: AccountsInvoicePdfInput):
     }
     cursor.y -= 8;
   } else {
-    const bankLines: [string, string][] = [
-      ['Bank', bank.bank],
-      ['Account number', bank.accountNumber],
-      ['Bank code', bank.bankCode],
-      ['Branch code', bank.branchCode],
-      ['SWIFT', bank.swiftCode],
-    ].filter(([, value]) => Boolean(value?.trim()));
+    const bankLines: [string, string][] = (
+      [
+        ['Bank', bank.bank],
+        ['Account number', bank.accountNumber],
+        ['Bank code', bank.bankCode],
+        ['Branch code', bank.branchCode],
+        ['SWIFT', bank.swiftCode],
+      ] as [string, string][]
+    ).filter(([, value]) => Boolean(value?.trim()));
 
     const bankLineStep = 14;
     const bankBlockH = bankLines.length * bankLineStep + 28;

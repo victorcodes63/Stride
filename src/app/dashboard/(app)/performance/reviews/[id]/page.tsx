@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import { ArrowLeft, Check, Loader2, MessageSquare, Scale, Lightbulb } from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { ratingLabel } from '@/lib/performance/rating-label';
 import { dashStatusChip, type DashStatusTone } from '@/lib/dashboard-status-chips';
 import {
@@ -250,17 +251,7 @@ export default function PerformanceReviewDetailPage() {
   }, [review, goals, goalScores, ratings, canEditManager]);
 
   if (loading) {
-    return (
-      <DashboardPage>
-        <div className="space-y-4">
-          <div className="h-24 w-full animate-pulse rounded-2xl bg-[var(--dash-surface-muted)]" />
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="h-64 animate-pulse rounded-2xl bg-[var(--dash-surface-muted)]" />
-            <div className="h-64 animate-pulse rounded-2xl bg-[var(--dash-surface-muted)]" />
-          </div>
-        </div>
-      </DashboardPage>
-    );
+    return <PlatformContentLoader />;
   }
 
   if (!review) {

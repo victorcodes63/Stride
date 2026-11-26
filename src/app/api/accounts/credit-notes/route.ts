@@ -6,6 +6,7 @@ import { computeInvoiceVatFromLines } from '@/lib/accounts-invoice-totals';
 import { reportApiError } from '@/lib/monitoring';
 import { recomputeInvoiceStatusesForInvoiceIds } from '@/lib/accounts-invoice-allocation-status';
 import { sumCreditTotalForInvoice } from '@/lib/accounts-credit-note-totals';
+import { parseInvoiceLineInput } from '@/lib/accounts-invoice-line-draft';
 import {
   paymentBankForAccountId,
   resolvePaymentAccountId,
@@ -148,37 +149,25 @@ export async function POST(request: NextRequest) {
     const lineCreates: {
       item: string;
       description: string | null;
+      quantity: Prisma.Decimal;
+      unit: string | null;
+      unitPriceExVat: Prisma.Decimal;
       amountExVat: Prisma.Decimal;
       sortOrder: number;
     }[] = [];
 
     for (let i = 0; i < linesIn.length; i++) {
-      const row = linesIn[i];
-      if (!row || typeof row !== 'object') {
-        return NextResponse.json({ error: 'Invalid line item.' }, { status: 400 });
+      const parsed = parseInvoiceLineInput(linesIn[i]);
+      if (!parsed.ok) {
+        return NextResponse.json({ error: parsed.error }, { status: 400 });
       }
-      const r = row as Record<string, unknown>;
-      const item = typeof r.item === 'string' ? r.item.trim() : '';
-      if (!item) {
-        return NextResponse.json({ error: 'Each line must have an item description.' }, { status: 400 });
-      }
-      const amtRaw = r.amountExVat;
-      const amt =
-        typeof amtRaw === 'number' && Number.isFinite(amtRaw)
-          ? amtRaw
-          : parseFloat(String(amtRaw ?? ''));
-      if (!Number.isFinite(amt) || amt <= 0) {
-        return NextResponse.json(
-          { error: 'Each line must have a positive amount (ex-VAT).' },
-          { status: 400 },
-        );
-      }
-      const description =
-        r.description != null && typeof r.description === 'string' ? r.description.trim() || null : null;
       lineCreates.push({
-        item,
-        description,
-        amountExVat: new Prisma.Decimal(Math.round(amt * 100) / 100),
+        item: parsed.line.item,
+        description: parsed.line.description,
+        quantity: new Prisma.Decimal(parsed.line.quantity),
+        unit: parsed.line.unit,
+        unitPriceExVat: new Prisma.Decimal(parsed.line.unitPriceExVat.toFixed(2)),
+        amountExVat: new Prisma.Decimal(parsed.line.amountExVat.toFixed(2)),
         sortOrder: i,
       });
     }
@@ -239,7 +228,12 @@ export async function POST(request: NextRequest) {
             paymentBank: resolvedPaymentBank,
             paymentAccountId,
             notes,
-            lines: { create: lineCreates },
+            lines: {
+              create: lineCreates.map((line) => ({
+                ...line,
+                organizationId: ctx.organizationId,
+              })),
+            },
           },
           select: { id: true },
         });

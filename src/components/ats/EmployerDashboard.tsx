@@ -24,6 +24,7 @@ import {
 import { JobListing, JobApplication, Employer } from '@/types/ats';
 import { StrideSelect } from '@/components/ui/stride-select';
 import { useATS } from '@/lib/use-ats';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 interface EmployerDashboardProps {
   employerId: string;
@@ -451,11 +452,7 @@ const EmployerDashboard = ({ employerId }: EmployerDashboardProps) => {
   );
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-neutral-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
-      </div>
-    );
+    return <PlatformContentLoader />;
   }
 
   return (

@@ -9,6 +9,7 @@ import {
   formatDayLabel,
   type BiweeklyAttendance,
 } from '@/lib/biweekly-attendance';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 const STANDARD_ALLOWANCES = [
   { key: 'Bonus', label: 'Bonus' },
@@ -265,9 +266,7 @@ export default function PayrollEditModal({
 
         <div className="p-6 space-y-6">
           {loading ? (
-            <div className="flex justify-center py-12">
-              <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
-            </div>
+            <PlatformContentLoader />
           ) : (
             <>
               <div>

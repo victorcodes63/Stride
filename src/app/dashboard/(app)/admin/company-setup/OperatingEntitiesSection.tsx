@@ -5,6 +5,7 @@ import { Globe, Loader2, Plus, Save, Trash2 } from 'lucide-react';
 import type { CountryCode, OperatingEntity, OperatingEntitiesSettings } from '@/lib/operating-entities-shared';
 import { COUNTRY_PROFILES } from '@/lib/operating-entities-shared';
 import { StrideSelect } from '@/components/ui/stride-select';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type ApiResponse = OperatingEntitiesSettings & {
  envMultiEntityEnabled: boolean;
@@ -145,11 +146,7 @@ export function OperatingEntitiesSection() {
  }
 
  if (loading) {
- return (
- <section className="dashboard-surface shadow-sm p-6 flex justify-center">
- <Loader2 className="w-6 h-6 animate-spin dash-setup-heading-icon" />
- </section>
- );
+ return <PlatformContentLoader />;
  }
 
  if (!form || !data) return null;

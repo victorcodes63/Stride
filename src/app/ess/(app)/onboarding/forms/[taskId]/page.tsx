@@ -111,12 +111,7 @@ export default function EssOnboardingFormPage() {
   }
 
   if (loading) {
-    return (
-      <div className="space-y-4">
-        <EssPageHeader title="Form" subtitle="Loading…" backHref="/ess/onboarding" />
-        <EssLoadingState label="Loading form…" />
-      </div>
-    );
+    return <EssLoadingState />;
   }
 
   if (!data) {

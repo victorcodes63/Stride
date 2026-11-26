@@ -29,6 +29,7 @@ import { avatarColor } from '@/components/onboarding/task-view';
 import { WorkflowProgressRing, type ProgressRingTone } from '@/components/onboarding/WorkflowProgressRing';
 import { useDashboardTabParam } from '@/hooks/useDashboardTabParam';
 import { useListFilters } from '@/hooks/useListFilters';
+import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 type WorkflowRow = {
   id: string;
@@ -73,7 +74,7 @@ async function readWorkflowsResponse(response: Response) {
 
 export default function OnboardingPage() {
   return (
-    <Suspense fallback={<div className="py-16 text-center text-sm text-neutral-500">Loading onboarding…</div>}>
+    <Suspense fallback={<PlatformContentLoader />}>
       <OnboardingPageContent />
     </Suspense>
   );
