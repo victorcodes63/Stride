@@ -126,8 +126,10 @@ function wrapToWidth(text: string, font: PDFFont, size: number, maxW: number): s
   return out.length ? out : [''];
 }
 
+/** Whole units on the PDF. Round any leftover cents so .00 never prints. */
 function money(n: number): string {
-  return n.toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const rounded = Math.round(Number.isFinite(n) ? n : 0);
+  return rounded.toLocaleString('en-KE', { maximumFractionDigits: 0 });
 }
 
 /** Print quantities without trailing zeros (2, 1.5, 0.25). */
@@ -311,10 +313,42 @@ export async function generateLetterheadInvoicePdf(
   textRight(cur.page, `No. ${data.documentNumber}`, X1, cur.y - 18, 10, sansBold, ACCENT_TEXT);
   cur.y -= 56;
 
+  /* ---------- columns (shared with meta + totals) ---------- */
+
+  const PAD = 3;
+  const showQtyCols = showQtyUnitColumns(data.lines);
+  // Shares of content width: # | Item | Qty | Unit price | Amount
+  const shares = showQtyCols ? [0.06, 0.46, 0.12, 0.18, 0.18] : [0.06, 0.76, 0.18];
+  const colX: number[] = [];
+  const colW: number[] = [];
+  {
+    let x = MARGIN_X;
+    for (const share of shares) {
+      const w = CW * share;
+      colX.push(x);
+      colW.push(w);
+      x += w;
+    }
+  }
+  const numCol = { x: colX[0], w: colW[0] };
+  const itemCol = { x: colX[1], w: colW[1] };
+  const qtyCol = showQtyCols ? { x: colX[2], w: colW[2] } : null;
+  const priceCol = showQtyCols ? { x: colX[3], w: colW[3] } : null;
+  const amtCol = {
+    x: showQtyCols ? colX[4] : colX[2],
+    w: showQtyCols ? colW[4] : colW[2],
+  };
+  const itemInnerW = Math.max(12, itemCol.w - PAD * 2);
+  const qtyInnerW = qtyCol ? Math.max(12, qtyCol.w - PAD * 2) : 0;
+  const priceInnerW = priceCol ? Math.max(12, priceCol.w - PAD * 2) : 0;
+  const amtInnerW = Math.max(12, amtCol.w - PAD * 2);
+  // Same left edge as Qty (or the notional Qty start when those columns are hidden).
+  const rightBlockX = qtyCol?.x ?? MARGIN_X + CW * 0.52;
+
   /* ---------- bill to + meta ---------- */
 
-  const leftW = CW * 0.5;
-  const metaX = MARGIN_X + CW * 0.56;
+  const leftW = Math.max(80, rightBlockX - MARGIN_X - 16);
+  const metaX = rightBlockX;
   const rowH = 14.5;
 
   const metaRows: [string, string][] = isCredit
@@ -364,39 +398,11 @@ export async function generateLetterheadInvoicePdf(
 
   /* ---------- line items ---------- */
 
-  const PAD = 3;
-  const showQtyCols = showQtyUnitColumns(data.lines);
-  // Shares of content width: # | Item | Qty | Unit price | Amount
-  const shares = showQtyCols ? [0.06, 0.46, 0.12, 0.18, 0.18] : [0.06, 0.76, 0.18];
-  const colX: number[] = [];
-  const colW: number[] = [];
-  {
-    let x = MARGIN_X;
-    for (const share of shares) {
-      const w = CW * share;
-      colX.push(x);
-      colW.push(w);
-      x += w;
-    }
-  }
-  const numCol = { x: colX[0], w: colW[0] };
-  const itemCol = { x: colX[1], w: colW[1] };
-  const qtyCol = showQtyCols ? { x: colX[2], w: colW[2] } : null;
-  const priceCol = showQtyCols ? { x: colX[3], w: colW[3] } : null;
-  const amtCol = {
-    x: showQtyCols ? colX[4] : colX[2],
-    w: showQtyCols ? colW[4] : colW[2],
-  };
-  const itemInnerW = Math.max(12, itemCol.w - PAD * 2);
-  const qtyInnerW = qtyCol ? Math.max(12, qtyCol.w - PAD * 2) : 0;
-  const priceInnerW = priceCol ? Math.max(12, priceCol.w - PAD * 2) : 0;
-  const amtInnerW = Math.max(12, amtCol.w - PAD * 2);
-
   const drawTableHead = () => {
     label(cur.page, '#', numCol.x, cur.y);
     label(cur.page, 'Item and description', itemCol.x + PAD, cur.y);
     if (qtyCol && priceCol) {
-      label(cur.page, 'Qty', qtyCol.x + qtyCol.w - PAD, cur.y, STONE, true);
+      label(cur.page, 'Qty', qtyCol.x, cur.y);
       label(cur.page, 'Unit price', priceCol.x + priceCol.w - PAD, cur.y, STONE, true);
     }
     label(cur.page, `Amount (${data.currency})`, amtCol.x + amtCol.w - PAD, cur.y, STONE, true);
@@ -415,16 +421,15 @@ export async function generateLetterheadInvoicePdf(
       : [];
     const qty = lineQuantity(line);
     const unitStr = lineUnit(line);
-    const qtyLines = qtyCol ? wrapToWidth(formatQty(qty), sans, 9.4, qtyInnerW) : [];
-    const unitLines =
-      qtyCol && unitStr ? wrapToWidth(clean(unitStr), sans, 8, qtyInnerW) : [];
+    const qtyLabel = unitStr ? `${formatQty(qty)} ${clean(unitStr)}` : formatQty(qty);
+    const qtyLines = qtyCol ? wrapToWidth(qtyLabel, sans, 9.4, qtyInnerW) : [];
     const priceLines = priceCol
       ? wrapToWidth(money(lineUnitPrice(line)), sans, 9.4, priceInnerW)
       : [];
     const amtLines = wrapToWidth(money(Number(line.amountExVat)), sans, 9.4, amtInnerW);
 
     const itemH = itemLines.length * 12.5 + descLines.length * 11;
-    const qtyH = qtyLines.length * 12.5 + unitLines.length * 10.5;
+    const qtyH = qtyLines.length * 12.5;
     const numH = Math.max(priceLines.length, amtLines.length, 1) * 12.5;
     const rowHeight = Math.max(itemH, qtyH, numH) + 16;
 
@@ -452,12 +457,8 @@ export async function generateLetterheadInvoicePdf(
     if (qtyCol && priceCol) {
       let qy = rowTop;
       for (const l of qtyLines) {
-        textRight(cur.page, l, qtyCol.x + qtyCol.w - PAD, qy, 9.4, sans, INK);
+        text(cur.page, l, qtyCol.x, qy, 9.4, sans, INK);
         qy -= 12.5;
-      }
-      for (const l of unitLines) {
-        textRight(cur.page, l, qtyCol.x + qtyCol.w - PAD, qy, 8, sans, STONE);
-        qy -= 10.5;
       }
       let py = rowTop;
       for (const l of priceLines) {
@@ -479,8 +480,7 @@ export async function generateLetterheadInvoicePdf(
 
   /* ---------- totals ---------- */
 
-  const totalsW = 220;
-  const tx0 = X1 - totalsW;
+  const tx0 = rightBlockX;
   need(80);
   cur.y -= 6;
   const vatPct = data.vatRateBps / 100;

@@ -27,7 +27,6 @@ import { PlatformContentLoader } from '@/components/platform/PlatformContentLoad
 import { DashboardStatCard, DashboardStatGrid } from '@/components/dashboard/DashboardStatGrid';
 import { DashboardEmptyState } from '@/components/dashboard/DashboardAsyncState';
 import { dashStatusChip, type DashStatusTone } from '@/lib/dashboard-status-chips';
-import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 interface PayrollRecord {
   id: string;

@@ -20,7 +20,6 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { DepartmentFormModal, type DepartmentRecord } from '@/components/outsourcing/DepartmentFormModal';
 import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 import { DepartmentImportModal } from '@/components/outsourcing/DepartmentImportModal';
-import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
 
 function DepartmentsPageInner() {
   const { activeEntity, loading: entityLoading } = useEntity();
