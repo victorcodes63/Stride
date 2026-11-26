@@ -17,7 +17,7 @@ export const hrPayrollAttentionContributor: AttentionContributor = {
           id: 'leave',
           label: 'Leave approvals',
           detail: `${ctx.pendingLeave} request${ctx.pendingLeave === 1 ? '' : 's'} awaiting action`,
-          href: '/dashboard/staff-leave?tab=approvals',
+          href: '/dashboard/leave?status=pending',
           tone: 'amber',
         }),
       );

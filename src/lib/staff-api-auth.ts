@@ -7,10 +7,14 @@ import {
   canViewTeamLeaveQueue,
 } from '@/lib/staff-permissions';
 import { resolveMembershipWithLoginScope } from '@/lib/org-membership';
-import { resolveStaffSessionOrgId } from '@/lib/staff-session-org';
 import type { StaffUserType } from '@/types/dashboard';
 
 const COOKIE = 'staff_session';
+const STAFF_SESSION_CACHE_TTL_MS = 15_000;
+const STAFF_SESSION_CACHE_MAX = 100;
+
+type CachedStaffUser = { user: StaffUser; expiresAt: number };
+const staffSessionCache = new Map<string, CachedStaffUser>();
 
 export type StaffUser = {
   id: string;
@@ -22,9 +26,30 @@ export type StaffUser = {
   currentOrgId: string;
 };
 
+function readStaffSessionCache(raw: string): StaffUser | null {
+  const hit = staffSessionCache.get(raw);
+  if (!hit) return null;
+  if (hit.expiresAt <= Date.now()) {
+    staffSessionCache.delete(raw);
+    return null;
+  }
+  return hit.user;
+}
+
+function writeStaffSessionCache(raw: string, user: StaffUser): void {
+  if (staffSessionCache.size >= STAFF_SESSION_CACHE_MAX) {
+    const first = staffSessionCache.keys().next().value;
+    if (first) staffSessionCache.delete(first);
+  }
+  staffSessionCache.set(raw, { user, expiresAt: Date.now() + STAFF_SESSION_CACHE_TTL_MS });
+}
+
 export async function requireStaffUser(request: NextRequest): Promise<StaffUser | null> {
   const raw = request.cookies.get(COOKIE)?.value;
   if (!raw || !process.env.DATABASE_URL) return null;
+  const cached = readStaffSessionCache(raw);
+  if (cached) return cached;
+
   const parsed = parseStaffSession(raw);
   let user = null as Awaited<ReturnType<typeof prisma.user.findUnique>> | null;
   if (parsed.userId) {
@@ -35,21 +60,25 @@ export async function requireStaffUser(request: NextRequest): Promise<StaffUser 
   }
   if (!user?.isActive) return null;
 
-  const currentOrgId = await resolveStaffSessionOrgId(parsed, user.id);
-  if (!currentOrgId) return null;
+  // One membership lookup — previously resolveStaffSessionOrgId + a second
+  // resolveMembershipWithLoginScope each opened their own RLS transaction.
+  const membership =
+    (parsed.currentOrgId
+      ? await resolveMembershipWithLoginScope(user.id, parsed.currentOrgId)
+      : null) ?? (await resolveMembershipWithLoginScope(user.id));
+  if (!membership) return null;
 
-  const membership = await resolveMembershipWithLoginScope(user.id, currentOrgId);
-  const effectiveRole = (membership?.role ?? user.role) as StaffUser['role'];
-
-  return {
+  const staffUser: StaffUser = {
     id: user.id,
     email: user.email,
     name: user.name,
-    role: effectiveRole,
+    role: (membership.role ?? user.role) as StaffUser['role'],
     staffUserType: user.staffUserType as StaffUserType,
     mfaEnabled: Boolean((user as { mfaEnabled?: boolean }).mfaEnabled),
-    currentOrgId,
+    currentOrgId: membership.organizationId,
   };
+  writeStaffSessionCache(raw, staffUser);
+  return staffUser;
 }
 
 export function isAdmin(u: StaffUser | null): boolean {

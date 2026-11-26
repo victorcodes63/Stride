@@ -1,3 +1,5 @@
+import { roundKes } from '@/lib/money';
+
 /**
  * Payroll → General Ledger (GL) journal builder for Kenyan payroll runs.
  *
@@ -180,9 +182,9 @@ function toNum(value: number | string | null | undefined): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-/** Round to 2 decimal places, guarding against floating point drift. */
+/** Round to 2 decimal places via integer cents. */
 function round2(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100;
+  return roundKes(n);
 }
 
 interface GroupTotals {

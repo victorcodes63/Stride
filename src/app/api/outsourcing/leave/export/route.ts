@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { resolvePrimaryWorkspaceClientId } from '@/lib/primary-workspace-client';
+import { explicitClientId } from '@/lib/workforce-scope';
 import { buildOutsourcedLeaveReport } from '@/lib/leave/leave-report-builders';
 import {
   buildLeaveReportPdf,
@@ -29,10 +29,13 @@ export async function GET(request: NextRequest) {
     const personId = sp.get('personId')?.trim() || null;
     const year = parseInt(sp.get('year') || String(new Date().getFullYear()), 10);
 
-    const dataset = await ctx.run(async (tx) => {
-      const clientId = await resolvePrimaryWorkspaceClientId(tx, sp.get('clientId'), request, ctx.organizationId);
-      return buildOutsourcedLeaveReport(tx, { organizationId: ctx.organizationId, clientId, year });
-    });
+    const dataset = await ctx.run(async (tx) =>
+      buildOutsourcedLeaveReport(tx, {
+        organizationId: ctx.organizationId,
+        clientId: explicitClientId(sp.get('clientId')),
+        year,
+      }),
+    );
 
     const options = { report, groupBy, personId };
     const base = reportFileBase(dataset, options);

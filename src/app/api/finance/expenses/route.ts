@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { withTenant } from '@/lib/tenant-api';
+import { withAccountsTenant } from '@/lib/accounts-tenant-api';
+import { addCents, centsToKes, kesToCents, roundKes } from '@/lib/money';
 import { reportApiError } from '@/lib/monitoring';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
-  return withTenant(request, async (ctx) => {
+  return withAccountsTenant(request, async (ctx) => {
     try {
       const status = request.nextUrl.searchParams.get('status')?.trim() || undefined;
       const claims = await ctx.run((tx) =>
@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  return withTenant(request, async (ctx) => {
+  return withAccountsTenant(request, async (ctx) => {
     let body: Record<string, unknown>;
     try {
       body = (await request.json()) as Record<string, unknown>;
@@ -73,9 +73,11 @@ export async function POST(request: NextRequest) {
       const claim = await ctx.run(async (tx) => {
         const count = await tx.expenseClaim.count({ where: { organizationId: ctx.organizationId } });
         const claimNumber = `EXP-${String(count + 1).padStart(4, '0')}`;
-        const totalAmount = items.reduce(
-          (sum: number, item: Record<string, unknown>) => sum + (Number(item.amount) || 0),
-          0,
+        const totalAmount = centsToKes(
+          items.reduce(
+            (sum: number, item: Record<string, unknown>) => addCents(sum, kesToCents(item.amount as number | string)),
+            0,
+          ),
         );
 
         return tx.expenseClaim.create({
@@ -95,7 +97,7 @@ export async function POST(request: NextRequest) {
                 date: new Date(String(item.date)),
                 category: (typeof item.category === 'string' ? item.category : 'other') as never,
                 description: typeof item.description === 'string' ? item.description.trim() || 'Expense' : 'Expense',
-                amount: Number(item.amount) || 0,
+                amount: roundKes(item.amount as number | string),
                 receiptPath: typeof item.receiptPath === 'string' ? item.receiptPath : null,
                 notes: typeof item.notes === 'string' ? item.notes.trim() || null : null,
               })),

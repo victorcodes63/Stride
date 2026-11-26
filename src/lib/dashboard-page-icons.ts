@@ -32,6 +32,7 @@ const EXTRA_PAGE_ICON_ROUTES: Record<string, LucideIcon> = {
   '/dashboard/outsourcing/disciplinary': Shield,
   '/dashboard/outsourcing/clients': Building2,
   '/dashboard/staff-leave': CalendarOff,
+  '/dashboard/staff-attendance': Clock4,
   '/dashboard/staff': UserCog,
   '/dashboard/clients': Building2,
   '/dashboard/insights': BookOpen,

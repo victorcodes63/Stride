@@ -193,7 +193,10 @@ export function resolveDomainForPath(pathname: string): DashboardModuleDomainId 
     path.startsWith('/dashboard/calendar') ||
     path.startsWith('/dashboard/my-tasks') ||
     path.startsWith('/dashboard/notifications') ||
-    path.startsWith('/dashboard/staff-leave')
+    path.startsWith('/dashboard/staff-leave') ||
+    path.startsWith('/dashboard/staff-attendance') ||
+    path.startsWith('/dashboard/staff-rota') ||
+    path.startsWith('/dashboard/staff-biometric-devices')
   ) {
     return 'hr-payroll';
   }

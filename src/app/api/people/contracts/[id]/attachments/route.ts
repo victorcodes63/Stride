@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { mkdir, readdir, stat, unlink, writeFile } from 'fs/promises';
 import path from 'path';
-import { prisma } from '@/lib/prisma';
 import { requireStaffUser } from '@/lib/staff-api-auth';
-import { getOrCreatePrimaryAccountsClient } from '@/lib/primary-accounts-client';
+import { withOrgContext } from '@/lib/org-context';
 
 const ALLOWED_TYPES = ['application/pdf'];
 const MAX_SIZE = 10 * 1024 * 1024;
@@ -19,11 +18,12 @@ function contractUploadsDir() {
 async function ensureContractAccess(contractId: string, request: NextRequest) {
   const user = await requireStaffUser(request);
   if (!user) return { user: null, error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
-  const billing = await getOrCreatePrimaryAccountsClient(prisma, request);
-  const contract = await prisma.accountsContract.findFirst({
-    where: { id: contractId, clientId: billing.id },
-    select: { id: true },
-  });
+  const contract = await withOrgContext(user.currentOrgId, (tx) =>
+    tx.accountsContract.findFirst({
+      where: { id: contractId, organizationId: user.currentOrgId },
+      select: { id: true },
+    }),
+  );
   if (!contract) return { user, error: NextResponse.json({ error: 'Contract not found' }, { status: 404 }) };
   return { user, error: null };
 }

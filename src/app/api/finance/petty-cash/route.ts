@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { withTenant } from '@/lib/tenant-api';
+import { withAccountsTenant } from '@/lib/accounts-tenant-api';
+import { roundKes } from '@/lib/money';
 import { reportApiError } from '@/lib/monitoring';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
-  return withTenant(request, async (ctx) => {
+  return withAccountsTenant(request, async (ctx) => {
     try {
       const funds = await ctx.run((tx) =>
         tx.pettyCashFund.findMany({
@@ -51,7 +52,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  return withTenant(request, async (ctx) => {
+  return withAccountsTenant(request, async (ctx) => {
     let body: Record<string, unknown>;
     try {
       body = (await request.json()) as Record<string, unknown>;
@@ -85,7 +86,7 @@ export async function POST(request: NextRequest) {
           if (!fund) return null;
 
           const txType = typeof body.transactionType === 'string' ? body.transactionType : 'disbursement';
-          const txAmount = Number(amount);
+          const txAmount = roundKes(amount as number | string);
 
           let newBalance = Number(fund.currentBalance);
           if (txType === 'replenishment' || txType === 'refund') {
@@ -109,10 +110,10 @@ export async function POST(request: NextRequest) {
           });
           await tx.pettyCashFund.update({
             where: { id: fundId },
-            data: { currentBalance: Math.round(newBalance * 100) / 100 },
+            data: { currentBalance: roundKes(newBalance) },
           });
 
-          return Math.round(newBalance * 100) / 100;
+          return roundKes(newBalance);
         });
 
         if (result === null) return NextResponse.json({ error: 'Fund not found.' }, { status: 404 });
@@ -137,8 +138,8 @@ export async function POST(request: NextRequest) {
           data: {
             organizationId: ctx.organizationId,
             name: name.trim(),
-            floatAmount: Number(floatAmount),
-            currentBalance: Number(floatAmount),
+            floatAmount: roundKes(floatAmount as number | string),
+            currentBalance: roundKes(floatAmount as number | string),
             currency: currency || 'KES',
             custodianUserId: ctx.staff.id,
             custodianName: custodianName?.trim() || ctx.staff.name,

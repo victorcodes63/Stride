@@ -113,6 +113,7 @@ export default function DashboardOverviewContent() {
     user: sessionUser,
     modules: sessionModules,
     overviewCore: bootstrapOverviewCore,
+    pinnedNav: sessionPinnedNav,
   } = useDashboardSession();
   const { visibleDomains } = useDashboardModuleOrder();
   const { activeEntity } = useEntity();
@@ -237,6 +238,10 @@ export default function DashboardOverviewContent() {
     };
 
     const loadPinnedNav = async () => {
+      if (sessionPinnedNav != null) {
+        setPinnedHrefs(sessionPinnedNav);
+        return;
+      }
       try {
         const res = await fetch('/api/dashboard/nav-preferences', { credentials: 'include' });
         if (cancelled || !res.ok) return;
@@ -248,9 +253,6 @@ export default function DashboardOverviewContent() {
       }
     };
 
-    void loadHomePaint().then(() => {
-      if (!cancelled) void loadFullCore();
-    });
     void loadPinnedNav();
     if (sessionUser?.currentOrgId && bootstrapOverviewCore) {
       const personaNow = resolveOverviewPersona(sessionUser);
@@ -273,10 +275,25 @@ export default function DashboardOverviewContent() {
       );
     }
 
+    if (hasWarmCore) {
+      setCoreLoading(false);
+      const deferFull = window.setTimeout(() => {
+        if (!cancelled) void loadFullCore();
+      }, 800);
+      return () => {
+        cancelled = true;
+        window.clearTimeout(deferFull);
+      };
+    }
+
+    void loadHomePaint().then(() => {
+      if (!cancelled) void loadFullCore();
+    });
+
     return () => {
       cancelled = true;
     };
-  }, [sessionUser, activeEntity.id, bootstrapOverviewCore, sessionModules]);
+  }, [sessionUser, activeEntity.id, bootstrapOverviewCore, sessionModules, sessionPinnedNav]);
 
   const me = sessionUser;
   const modules = sessionModules;

@@ -3,6 +3,7 @@ import {
   listEntitySwitcherOutsourcingClientIds,
   resolvePrimaryWorkspaceClientId,
 } from '@/lib/primary-workspace-client';
+import { isAllClientsId } from '@/lib/workforce-scope';
 import {
   employeeNumberPrefixForAttendanceRegion,
   parseAttendanceRegionParam,
@@ -25,9 +26,9 @@ export async function GET(request: NextRequest) {
         const combinedEntities =
           combinedRaw === '1' || combinedRaw === 'true' || combinedRaw === 'yes';
 
-        let clientId: string;
+        let clientId: string | null = null;
         let clientIds: string[] | null = null;
-        if (combinedEntities) {
+        if (combinedEntities && !isAllClientsId(requestedClientId)) {
           const multi = await listEntitySwitcherOutsourcingClientIds(tx);
           if (multi.length > 1) {
             clientIds = multi;
@@ -40,7 +41,7 @@ export async function GET(request: NextRequest) {
               ctx.organizationId,
             );
           }
-        } else {
+        } else if (!isAllClientsId(requestedClientId)) {
           clientId = await resolvePrimaryWorkspaceClientId(
             tx,
             requestedClientId,
@@ -58,7 +59,9 @@ export async function GET(request: NextRequest) {
         const clientScope =
           clientIds && clientIds.length > 1
             ? { outsourcingClientId: { in: clientIds } }
-            : { outsourcingClientId: clientId };
+            : clientId
+              ? { outsourcingClientId: clientId }
+              : {};
 
         const where = {
           ...ctx.where(),
@@ -117,7 +120,9 @@ export async function GET(request: NextRequest) {
               employee: {
                 ...(clientIds && clientIds.length > 1
                   ? { outsourcingClientId: { in: clientIds } }
-                  : { outsourcingClientId: clientId }),
+                  : clientId
+                    ? { outsourcingClientId: clientId }
+                    : {}),
                 ...(regionPrefix
                   ? {
                       employeeNumber: { startsWith: regionPrefix, mode: 'insensitive' as const },
@@ -162,7 +167,9 @@ export async function GET(request: NextRequest) {
               employee: {
                 ...(clientIds && clientIds.length > 1
                   ? { outsourcingClientId: { in: clientIds } }
-                  : { outsourcingClientId: clientId }),
+                  : clientId
+                    ? { outsourcingClientId: clientId }
+                    : {}),
                 ...(regionPrefix
                   ? {
                       employeeNumber: { startsWith: regionPrefix, mode: 'insensitive' as const },

@@ -43,6 +43,8 @@ interface DashboardNavProps {
   enabledModules?: EnabledModulesMap;
   /** Used to read the shared overview metrics cache for the Action Center badge. */
   currentOrgId?: string | null;
+  /** Pins from bootstrap — skip a second nav-preferences round-trip on first paint. */
+  initialPinnedHrefs?: string[] | null;
   onNavigate?: () => void;
 }
 
@@ -261,6 +263,7 @@ export default function DashboardNav({
   canAccessCompanySetup = false,
   enabledModules = ALL_MODULES_ENABLED,
   currentOrgId = null,
+  initialPinnedHrefs = null,
   onNavigate,
 }: DashboardNavProps) {
   const { activeDomainId, activeDomain, pathname } = useDashboardDomain();
@@ -291,8 +294,8 @@ export default function DashboardNav({
     (href: string) => isSameNavHref(href, overviewHref),
     [overviewHref],
   );
-  const [pinnedHrefs, setPinnedHrefs] = useState<string[]>([]);
-  const [pinsLoaded, setPinsLoaded] = useState(false);
+  const [pinnedHrefs, setPinnedHrefs] = useState<string[]>(() => initialPinnedHrefs ?? []);
+  const [pinsLoaded, setPinsLoaded] = useState(() => initialPinnedHrefs != null);
   const [attentionBadgeCount, setAttentionBadgeCount] = useState(0);
 
   const pinnedItems = useMemo(() => {
@@ -310,7 +313,15 @@ export default function DashboardNav({
   }, []);
 
   useEffect(() => {
+    if (initialPinnedHrefs != null) {
+      setPinnedHrefs(initialPinnedHrefs);
+      setPinsLoaded(true);
+    }
+  }, [initialPinnedHrefs]);
+
+  useEffect(() => {
     if (!hasMounted) return;
+    if (initialPinnedHrefs != null) return;
     let cancelled = false;
     fetch('/api/dashboard/nav-preferences')
       .then((r) => (r.ok ? r.json() : null))
@@ -325,7 +336,7 @@ export default function DashboardNav({
     return () => {
       cancelled = true;
     };
-  }, [hasMounted]);
+  }, [hasMounted, initialPinnedHrefs]);
 
   useEffect(() => {
     if (!hasMounted || !currentOrgId) return;

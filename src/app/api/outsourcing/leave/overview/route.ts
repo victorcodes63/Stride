@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { buildEmployeeLeaveOverview } from '@/lib/leave/employee-overview';
-import { resolvePrimaryWorkspaceClientId } from '@/lib/primary-workspace-client';
-import { prisma } from '@/lib/prisma';
+import { explicitClientId } from '@/lib/workforce-scope';
 import { withTenant } from '@/lib/tenant-api';
 
 export async function GET(request: NextRequest) {
@@ -19,14 +18,14 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Valid year and month (1-12) required' }, { status: 400 });
     }
 
-      const clientId = await resolvePrimaryWorkspaceClientId(
-      prisma,
-      searchParams.get('clientId'),
-      request,
-      ctx.organizationId,
+    const overview = await ctx.run((tx) =>
+      buildEmployeeLeaveOverview(tx, {
+        organizationId: ctx.organizationId,
+        clientId: explicitClientId(searchParams.get('clientId')),
+        year,
+        month,
+      }),
     );
-
-    const overview = await buildEmployeeLeaveOverview(prisma, { clientId, year, month });
     return NextResponse.json(overview);
   });
 }

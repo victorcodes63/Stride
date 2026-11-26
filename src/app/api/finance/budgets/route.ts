@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { withTenant } from '@/lib/tenant-api';
+import { withAccountsTenant } from '@/lib/accounts-tenant-api';
+import { roundKes } from '@/lib/money';
 import { reportApiError } from '@/lib/monitoring';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
-  return withTenant(request, async (ctx) => {
+  return withAccountsTenant(request, async (ctx) => {
     try {
       const year = request.nextUrl.searchParams.get('year');
       const fiscalYear = year ? parseInt(year, 10) : new Date().getFullYear();
@@ -58,7 +59,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  return withTenant(request, async (ctx) => {
+  return withAccountsTenant(request, async (ctx) => {
     let body: Record<string, unknown>;
     try {
       body = (await request.json()) as Record<string, unknown>;
@@ -94,7 +95,7 @@ export async function POST(request: NextRequest) {
             fiscalYear: fiscalYear || new Date().getFullYear(),
             periodType: periodType as never,
             currency: currency || 'KES',
-            allocatedAmount: Number(allocatedAmount),
+            allocatedAmount: roundKes(allocatedAmount as number | string),
             startDate: new Date(String(startDate || `${fiscalYear || new Date().getFullYear()}-01-01`)),
             endDate: new Date(String(endDate || `${fiscalYear || new Date().getFullYear()}-12-31`)),
             notes: notes?.trim() || null,
@@ -106,7 +107,7 @@ export async function POST(request: NextRequest) {
                     create: items.map((item: Record<string, unknown>) => ({
                       organizationId: ctx.organizationId,
                       name: typeof item.name === 'string' ? item.name.trim() || 'Line item' : 'Line item',
-                      allocatedAmount: Number(item.allocatedAmount) || 0,
+                      allocatedAmount: roundKes(item.allocatedAmount as number | string),
                     })),
                   }
                 : undefined,

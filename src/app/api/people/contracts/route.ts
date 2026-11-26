@@ -44,14 +44,8 @@ export async function GET(request: NextRequest) {
     const query = parseContractQuery(request.nextUrl.searchParams);
     try {
       const result = await ctx.run(async (tx) => {
-        const primaryAccountsClient = await getOrCreatePrimaryAccountsClient(
-          tx,
-          ctx.organizationId,
-          request,
-        );
         const where: Prisma.AccountsContractWhereInput = {
           ...ctx.where(),
-          clientId: primaryAccountsClient.id,
           AND: contractFilterClauses(query),
         };
         const orderBy = contractOrderBy(query);

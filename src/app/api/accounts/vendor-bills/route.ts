@@ -5,6 +5,7 @@ import { getAccountsAccess } from '@/lib/accounts-access';
 import { computeInvoiceVatFromSubtotal } from '@/lib/accounts-invoice-totals';
 import { reportApiError } from '@/lib/monitoring';
 import { guardSensitiveAction } from '@/lib/sensitive-reauth-policy';
+import { postVendorBillToGl } from '@/lib/accounting/post-documents';
 
 export const dynamic = 'force-dynamic';
 
@@ -163,6 +164,7 @@ export async function POST(request: NextRequest) {
     }
 
     const lineCreates: {
+      organizationId: string;
       item: string;
       description: string | null;
       amountExVat: Prisma.Decimal;
@@ -193,6 +195,7 @@ export async function POST(request: NextRequest) {
       const description =
         r.description != null && typeof r.description === 'string' ? r.description.trim() || null : null;
       lineCreates.push({
+        organizationId: ctx.organizationId,
         item,
         description,
         amountExVat: new Prisma.Decimal(Math.round(amt * 100) / 100),
@@ -212,7 +215,7 @@ export async function POST(request: NextRequest) {
 
         const currency = (currencyOverride ?? vendor.currency ?? 'KES').trim() || 'KES';
 
-        return tx.accountsVendorBill.create({
+        const bill = await tx.accountsVendorBill.create({
           data: {
             organizationId: ctx.organizationId,
             vendorId,
@@ -227,6 +230,8 @@ export async function POST(request: NextRequest) {
           },
           select: { id: true },
         });
+        await postVendorBillToGl(tx, ctx.organizationId, bill.id, ctx.staff.id);
+        return bill;
       });
 
       await ctx.audit({

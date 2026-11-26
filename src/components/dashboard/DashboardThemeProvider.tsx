@@ -17,9 +17,11 @@ export function DashboardThemeProvider({
       attribute="class"
       defaultTheme="system"
       enableSystem={!forcedTheme}
+      enableColorScheme
       forcedTheme={forcedTheme}
       storageKey={DASHBOARD_THEME_STORAGE_KEY}
       disableTransitionOnChange
+      themes={['light', 'dark', 'system']}
     >
       {children}
     </ThemeProvider>

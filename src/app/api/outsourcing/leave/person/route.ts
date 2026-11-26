@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { resolvePrimaryWorkspaceClientId } from '@/lib/primary-workspace-client';
+import { explicitClientId } from '@/lib/workforce-scope';
 import { buildOutsourcedLeaveReport, personToDetail } from '@/lib/leave/leave-report-builders';
 import { withTenant } from '@/lib/tenant-api';
 
@@ -13,10 +13,13 @@ export async function GET(request: NextRequest) {
     const employeeId = sp.get('employeeId')?.trim();
     if (!employeeId) return NextResponse.json({ error: 'employeeId required' }, { status: 400 });
 
-    const dataset = await ctx.run(async (tx) => {
-      const clientId = await resolvePrimaryWorkspaceClientId(tx, sp.get('clientId'), request, ctx.organizationId);
-      return buildOutsourcedLeaveReport(tx, { organizationId: ctx.organizationId, clientId, year });
-    });
+    const dataset = await ctx.run(async (tx) =>
+      buildOutsourcedLeaveReport(tx, {
+        organizationId: ctx.organizationId,
+        clientId: explicitClientId(sp.get('clientId')),
+        year,
+      }),
+    );
 
     const person = dataset.people.find((p) => p.id === employeeId);
     if (!person) return NextResponse.json({ error: 'Not found' }, { status: 404 });

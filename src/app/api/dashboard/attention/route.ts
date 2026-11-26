@@ -9,7 +9,6 @@ import {
 } from '@/lib/resolve-session-entitlements';
 import { withTenant } from '@/lib/tenant-api';
 import { withOrgContext } from '@/lib/org-context';
-import { resolvePrimaryWorkspaceClientId } from '@/lib/primary-workspace-client';
 import { OVERVIEW_READ_TX_TIMEOUT_MS } from '@/lib/dashboard-overview-metrics';
 import { expandAttentionQueue } from '@/lib/dashboard-attention/expand-queue';
 import type { AttentionQueueId } from '@/lib/dashboard-attention/work-items';
@@ -36,16 +35,17 @@ const QUEUE_IDS = new Set<string>([
  */
 async function loadAttentionBadgeCounts(
   tx: Prisma.TransactionClient,
-  clientId: string,
+  organizationId: string,
+  userId: string,
 ): Promise<number> {
   const todayStr = new Date().toISOString().slice(0, 10);
-  const scopedEmployeeIds = Prisma.sql`SELECT "id" FROM "Employee" WHERE "outsourcingClientId" = ${clientId}`;
+  const scopedEmployeeIds = Prisma.sql`SELECT "id" FROM "Employee" WHERE "organizationId" = ${organizationId}`;
   const rows = await tx.$queryRaw<
     Array<{ leavePending: number; staffLeavePending: number; openAttendance: number }>
   >(Prisma.sql`
       SELECT
         (SELECT COUNT(*)::int FROM "LeaveApplication" WHERE "status"::text = 'pending' AND "employeeId" IN (${scopedEmployeeIds})) AS "leavePending",
-        (SELECT COUNT(*)::int FROM "StaffLeaveApplication" WHERE "status"::text = 'pending') AS "staffLeavePending",
+        (SELECT COUNT(*)::int FROM "StaffLeaveApplication" sla WHERE sla."status"::text = 'pending' AND EXISTS (SELECT 1 FROM "LeaveApprovalStep" s WHERE s."staffLeaveApplicationId" = sla."id" AND s."approverUserId" = ${userId} AND s."status"::text = 'pending')) AS "staffLeavePending",
         (SELECT COUNT(*)::int FROM "AttendanceException" WHERE "status"::text = 'open' AND "workDate" = ${todayStr}::date AND "employeeId" IN (${scopedEmployeeIds})) AS "openAttendance"
     `);
   const r = rows[0];
@@ -69,22 +69,11 @@ export async function GET(request: NextRequest) {
       queueParam && QUEUE_IDS.has(queueParam) ? (queueParam as AttentionQueueId) : null;
 
     try {
-      const setup = await loadCompanySetupSettingsForOrg(ctx.organizationId);
-      const entitlements = await resolveSessionEntitlements(ctx.organizationId);
-      const subscription = subscriptionFromEntitlements(entitlements);
-      const modules = resolveEffectiveModules(setup.moduleAdminFlags, subscription);
-
       if (summaryOnly) {
         const total = await withOrgContext(
           ctx.organizationId,
           async (tx) => {
-            const clientId = await resolvePrimaryWorkspaceClientId(
-              tx,
-              undefined,
-              request,
-              ctx.organizationId,
-            );
-            return loadAttentionBadgeCounts(tx, clientId);
+            return loadAttentionBadgeCounts(tx, ctx.organizationId, ctx.staff.id);
           },
           { timeout: OVERVIEW_READ_TX_TIMEOUT_MS },
         );
@@ -93,6 +82,11 @@ export async function GET(request: NextRequest) {
           items: [],
         });
       }
+
+      const setup = await loadCompanySetupSettingsForOrg(ctx.organizationId);
+      const entitlements = await resolveSessionEntitlements(ctx.organizationId);
+      const subscription = subscriptionFromEntitlements(entitlements);
+      const modules = resolveEffectiveModules(setup.moduleAdminFlags, subscription);
 
       const result = await expandAttentionQueue(ctx, { modules, queueId });
 

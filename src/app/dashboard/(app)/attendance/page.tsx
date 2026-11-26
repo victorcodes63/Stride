@@ -1,12 +1,12 @@
 'use client';
 
 import { Suspense } from 'react';
-import { StaffAttendanceClient } from '@/components/dashboard/staff-attendance/StaffAttendanceClient';
+import { EmployeeAttendancePanel } from '@/components/dashboard/attendance/EmployeeAttendancePanel';
 
-export default function StaffAttendancePage() {
+export default function AttendancePage() {
   return (
     <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-neutral-100" />}>
-      <StaffAttendanceClient />
+      <EmployeeAttendancePanel orgWide />
     </Suspense>
   );
 }

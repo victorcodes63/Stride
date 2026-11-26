@@ -7,7 +7,7 @@ import {
   startOfDayUtc,
   ymd,
 } from '@/app/api/reports/_shared';
-import { resolvePrimaryWorkspaceClientId } from '@/lib/primary-workspace-client';
+import { employeeWorkforceWhere } from '@/lib/workforce-scope';
 import { withTenant } from '@/lib/tenant-api';
 
 export const dynamic = 'force-dynamic';
@@ -43,13 +43,7 @@ export async function GET(request: NextRequest) {
     const from = startOfDayUtc(parseDateParam(request.nextUrl.searchParams.get('from'), defaultFrom));
     const to = startOfDayUtc(parseDateParam(request.nextUrl.searchParams.get('to'), now));
     const format = parseFormat(request);
-    const workspaceClientId = await ctx.run((tx) =>
-      resolvePrimaryWorkspaceClientId(tx, null, request, ctx.organizationId),
-    );
-    const employeeWhere = {
-      outsourcingClientId: workspaceClientId,
-      client: { organizationId: ctx.organizationId },
-    };
+    const employeeWhere = employeeWorkforceWhere(ctx.organizationId);
 
     const [scheduled, summaries, exceptions] = await ctx.run((tx) =>
       Promise.all([
@@ -63,8 +57,8 @@ export async function GET(request: NextRequest) {
         tx.attendanceDaySummary.findMany({
           where: {
             ...ctx.where(),
-            outsourcingClientId: workspaceClientId,
             workDate: { gte: from, lte: to },
+            employee: employeeWhere,
           },
           include: {
             employee: {

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { resolvePrimaryWorkspaceClientId } from '@/lib/primary-workspace-client';
+import { employeeWorkforceWhere } from '@/lib/workforce-scope';
 import { withTenant } from '@/lib/tenant-api';
 
 export async function GET(request: NextRequest) {
@@ -8,18 +7,13 @@ export async function GET(request: NextRequest) {
     if (!process.env.DATABASE_URL) return NextResponse.json([], { status: 200 });
 
     const status = request.nextUrl.searchParams.get('status')?.trim().toLowerCase();
-    const clientId = await resolvePrimaryWorkspaceClientId(
-      prisma,
-      request.nextUrl.searchParams.get('clientId'),
-      request,
-      ctx.organizationId,
-    );
+    const requestedClientId = request.nextUrl.searchParams.get('clientId');
 
     const rows = await ctx.run((tx) =>
       tx.leaveApplication.findMany({
         where: {
           ...ctx.where(),
-          employee: { outsourcingClientId: clientId },
+          employee: employeeWorkforceWhere(ctx.organizationId, requestedClientId),
           ...(status ? { status } : {}),
         },
         orderBy: { createdAt: 'desc' },

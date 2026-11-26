@@ -25,6 +25,16 @@ const nextConfig = {
         destination: '/ess/team/leave',
         permanent: false,
       },
+      {
+        source: '/dashboard/tasks',
+        destination: '/dashboard/my-tasks',
+        permanent: false,
+      },
+      {
+        source: '/dashboard/inbox',
+        destination: '/dashboard/notifications',
+        permanent: false,
+      },
     ];
   },
   eslint: {

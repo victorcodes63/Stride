@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { resolvePrimaryWorkspaceClientId } from '@/lib/primary-workspace-client';
+import { departmentWorkforceWhere } from '@/lib/workforce-scope';
 import { withTenant } from '@/lib/tenant-api';
 
 type DepartmentWithMeta = Prisma.DepartmentGetPayload<{
@@ -47,20 +48,13 @@ export async function GET(request: NextRequest) {
         return NextResponse.json([], { status: 200 });
       }
 
-      const clientId = await resolvePrimaryWorkspaceClientId(
-        prisma,
-        null,
-        request,
-        ctx.organizationId,
-      );
-
-      const departments = await ctx.run((tx) =>
-        tx.department.findMany({
-          where: { organizationId: ctx.organizationId, outsourcingClientId: clientId },
+      const departments = await ctx.run(async (tx) => {
+        return tx.department.findMany({
+          where: departmentWorkforceWhere(ctx.organizationId, request.nextUrl.searchParams.get('clientId')),
           orderBy: [{ isActive: 'desc' }, { name: 'asc' }],
           include: DEPARTMENT_INCLUDE,
-        }),
-      );
+        });
+      });
 
       return NextResponse.json(departments.map(serializeDepartment));
     } catch (e) {

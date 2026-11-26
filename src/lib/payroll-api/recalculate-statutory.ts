@@ -6,6 +6,7 @@ import { getPayrollStatutoryRates } from '@/lib/country-config';
 import { isBiweeklyClient } from '@/lib/biweekly-payroll';
 import { mapOutsourcingClientsToAccountsClients } from '@/lib/payroll-accounts-link';
 import { canAccessPayroll, forbiddenResponse } from '@/lib/demo-route-access';
+import { splitPayrollDeductions, taxableEmploymentGross } from '@/lib/payroll/period-inputs';
 import { withTenant } from '@/lib/tenant-api';
 import { resolvePayrollClientId, type PayrollHandlerOptions } from './scope';
 
@@ -80,16 +81,19 @@ export function createPayrollRecalculateStatutoryHandler({ scope }: PayrollHandl
         const allowances = (p.allowances as { name: string; amount: number }[]) ?? [];
         const allowancesTotal = allowances.reduce((s, a) => s + (a?.amount ?? 0), 0);
         const otherDeductions = (p.deductions as { name: string; amount: number }[]) ?? [];
-        const otherTotal = otherDeductions.reduce((s, d) => s + (d?.amount ?? 0), 0);
+        const { unpaid, other } = splitPayrollDeductions(otherDeductions);
         const leavePay = Number(p.leavePay ?? 0);
         const mode = p.employee.client.leavePayMode ?? 'none';
         const p1 = p.period1Gross != null ? Number(p.period1Gross) : null;
         const p2 = p.period2Gross != null ? Number(p.period2Gross) : null;
         const biweekly =
           isBiweeklyClient(p.employee.client.payrollFrequency) && p1 != null && p2 != null;
-        const employmentGross = biweekly ? p1! + p2! + allowancesTotal : Number(p.basicPay) + allowancesTotal;
+        const employmentGross = taxableEmploymentGross(
+          biweekly ? p1! + p2! + allowancesTotal : Number(p.basicPay) + allowancesTotal,
+          unpaid,
+        );
 
-        const calc = calculateStatutoryForPayroll(mode, employmentGross, leavePay, otherTotal, statutoryRates);
+        const calc = calculateStatutoryForPayroll(mode, employmentGross, leavePay, other, statutoryRates);
 
         await ctx.run((tx) =>
           tx.payroll.update({

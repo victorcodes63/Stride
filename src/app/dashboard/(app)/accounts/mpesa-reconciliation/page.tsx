@@ -23,6 +23,7 @@ const MONTHS = [
 
 type ReconData = {
   period: { month: number; year: number };
+  canManagePayments?: boolean;
   summary: {
     disbursementCount: number;
     receiptCount: number;
@@ -39,12 +40,20 @@ type ReconData = {
   }>;
   receipts: Array<{
     paymentId: string;
+    clientId?: string;
     clientName: string;
     receivedAt: string;
     amount: number;
     reference: string | null;
     unmatchedBalance: number;
     matchedDisbursementLineId: string | null;
+  }>;
+  openInvoices?: Array<{
+    invoiceId: string;
+    invoiceNumber: number;
+    clientId: string;
+    clientName: string;
+    balanceDue: number;
   }>;
 };
 
@@ -59,6 +68,8 @@ export default function MpesaReconciliationPage() {
   const [data, setData] = useState<ReconData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actingId, setActingId] = useState<string | null>(null);
+  const [invoiceByPayment, setInvoiceByPayment] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -83,13 +94,33 @@ export default function MpesaReconciliationPage() {
   }, [load]);
 
   const periodLabel = `${MONTHS[month - 1]} ${year}`;
+  const canManage = Boolean(data?.canManagePayments);
+
+  async function postAction(payload: Record<string, unknown>, key: string) {
+    setActingId(key);
+    setError(null);
+    try {
+      const res = await fetch('/api/accounts/mpesa-reconciliation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || 'Update failed');
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Update failed');
+    } finally {
+      setActingId(null);
+    }
+  }
 
   return (
     <DashboardPage>
       <DashboardPageHeader
         icon={Smartphone}
         title="M-Pesa reconciliation"
-        description="Match payroll disbursements with client M-Pesa receipts."
+        description="Match payroll B2C outflows and allocate unmatched M-Pesa receipts to invoices."
         actions={
           <div className="flex flex-shrink-0 flex-wrap items-center gap-2">
             <StrideSelect
@@ -177,6 +208,7 @@ export default function MpesaReconciliationPage() {
                         <DashboardTableHead>Ref</DashboardTableHead>
                         <DashboardTableHead className="text-right">Amount</DashboardTableHead>
                         <DashboardTableHead>Match</DashboardTableHead>
+                        {canManage ? <DashboardTableHead>Action</DashboardTableHead> : null}
                       </tr>
                     </thead>
                     <tbody>
@@ -191,11 +223,32 @@ export default function MpesaReconciliationPage() {
                           </DashboardTableCell>
                           <DashboardTableCell>
                             {d.reconciled ? (
-                              <span className="text-[var(--dash-success-fg)]">Matched</span>
+                              <span className="text-[var(--dash-success-fg)]">Reconciled</span>
                             ) : (
-                              <span className="text-[var(--dash-text-muted)]">—</span>
+                              <span className="text-[var(--dash-text-muted)]">Open</span>
                             )}
                           </DashboardTableCell>
+                          {canManage ? (
+                            <DashboardTableCell>
+                              <button
+                                type="button"
+                                disabled={actingId === d.lineId}
+                                onClick={() =>
+                                  void postAction(
+                                    {
+                                      action: 'mark-disbursement',
+                                      lineId: d.lineId,
+                                      reconciled: !d.reconciled,
+                                    },
+                                    d.lineId,
+                                  )
+                                }
+                                className="btn-secondary text-xs"
+                              >
+                                {d.reconciled ? 'Unmark' : 'Mark reconciled'}
+                              </button>
+                            </DashboardTableCell>
+                          ) : null}
                         </tr>
                       ))}
                     </tbody>
@@ -220,6 +273,7 @@ export default function MpesaReconciliationPage() {
                         <DashboardTableHead>Ref</DashboardTableHead>
                         <DashboardTableHead className="text-right">Amount</DashboardTableHead>
                         <DashboardTableHead className="text-right">Unalloc.</DashboardTableHead>
+                        {canManage ? <DashboardTableHead>Allocate</DashboardTableHead> : null}
                       </tr>
                     </thead>
                     <tbody>
@@ -235,6 +289,49 @@ export default function MpesaReconciliationPage() {
                           <DashboardTableCell numeric className="text-right">
                             {fmt(r.unmatchedBalance)}
                           </DashboardTableCell>
+                          {canManage ? (
+                            <DashboardTableCell>
+                              {r.unmatchedBalance > 0 ? (
+                                <div className="flex min-w-[220px] items-center gap-2">
+                                  <StrideSelect
+                                    value={invoiceByPayment[r.paymentId] ?? ''}
+                                    onChange={(value) =>
+                                      setInvoiceByPayment((prev) => ({ ...prev, [r.paymentId]: value }))
+                                    }
+                                    ariaLabel="Invoice"
+                                    options={[
+                                      { value: '', label: 'Invoice…' },
+                                      ...(data.openInvoices ?? [])
+                                        .filter((inv) => !r.clientId || inv.clientId === r.clientId)
+                                        .map((inv) => ({
+                                          value: inv.invoiceId,
+                                          label: `#${inv.invoiceNumber} · ${fmt(inv.balanceDue)}`,
+                                        })),
+                                    ]}
+                                  />
+                                  <button
+                                    type="button"
+                                    disabled={!invoiceByPayment[r.paymentId] || actingId === r.paymentId}
+                                    onClick={() =>
+                                      void postAction(
+                                        {
+                                          action: 'allocate',
+                                          paymentId: r.paymentId,
+                                          invoiceId: invoiceByPayment[r.paymentId],
+                                        },
+                                        r.paymentId,
+                                      )
+                                    }
+                                    className="btn-primary text-xs"
+                                  >
+                                    Allocate
+                                  </button>
+                                </div>
+                              ) : (
+                                <span className="text-[var(--dash-text-muted)]">Allocated</span>
+                              )}
+                            </DashboardTableCell>
+                          ) : null}
                         </tr>
                       ))}
                     </tbody>

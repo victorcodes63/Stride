@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
-import { getOrCreatePrimaryAccountsClient } from '@/lib/primary-accounts-client';
 import { withTenant } from '@/lib/tenant-api';
 import { reportApiError } from '@/lib/monitoring';
 import {
@@ -20,13 +19,8 @@ export async function GET(
     const { id } = await params;
     try {
       const row = await ctx.run(async (tx) => {
-        const primaryAccountsClient = await getOrCreatePrimaryAccountsClient(
-          tx,
-          ctx.organizationId,
-          request,
-        );
         return tx.accountsContract.findFirst({
-          where: { ...ctx.where(), id, clientId: primaryAccountsClient.id },
+          where: { ...ctx.where(), id },
           include: {
             managers: { include: { user: { select: { id: true, name: true, email: true } } } },
           },
@@ -81,13 +75,8 @@ export async function PATCH(
 
     try {
       const existing = await ctx.run(async (tx) => {
-        const primaryAccountsClient = await getOrCreatePrimaryAccountsClient(
-          tx,
-          ctx.organizationId,
-          request,
-        );
         return tx.accountsContract.findFirst({
-          where: { ...ctx.where(), id, clientId: primaryAccountsClient.id },
+          where: { ...ctx.where(), id },
           select: { id: true, reference: true },
         });
       });
@@ -193,13 +182,8 @@ export async function DELETE(
     const { id } = await params;
     try {
       const existing = await ctx.run(async (tx) => {
-        const primaryAccountsClient = await getOrCreatePrimaryAccountsClient(
-          tx,
-          ctx.organizationId,
-          request,
-        );
         return tx.accountsContract.findFirst({
-          where: { ...ctx.where(), id, clientId: primaryAccountsClient.id },
+          where: { ...ctx.where(), id },
           select: { id: true },
         });
       });

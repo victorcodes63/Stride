@@ -9,6 +9,7 @@ import {
   outsourcingEmployeesApi,
 } from '@/lib/departments-surface';
 import { Archive, ArchiveRestore, Pencil, Plus, Search, Trash2, Upload, Users, X } from 'lucide-react';
+import { useEntity } from '@/components/EntitySwitcher';
 import { OutsourcingClientSwitcher } from '@/components/outsourcing/OutsourcingClientSwitcher';
 import { useOutsourcingClient } from '@/hooks/use-outsourcing-client';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
@@ -20,6 +21,7 @@ import { DepartmentFormModal, type DepartmentRecord } from '@/components/outsour
 import { DepartmentImportModal } from '@/components/outsourcing/DepartmentImportModal';
 
 function DepartmentsPageInner() {
+  const { activeEntity, loading: entityLoading } = useEntity();
   const pathname = usePathname();
   const surface = departmentsSurfaceFromPathname(pathname);
   const isOutsourcing = surface.mode === 'outsourcing';
@@ -72,9 +74,9 @@ function DepartmentsPageInner() {
   };
 
   useEffect(() => {
-    if (clientsLoading) return;
+    if (entityLoading || clientsLoading) return;
     void loadDepartments();
-  }, [clientId, clientsLoading, apiBase, isOutsourcing]);
+  }, [clientId, clientsLoading, entityLoading, apiBase, isOutsourcing, activeEntity.id]);
 
   const filteredDepartments = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();

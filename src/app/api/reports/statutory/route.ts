@@ -5,12 +5,12 @@ import {
   parsePeriod,
   respondWithReport,
 } from '@/app/api/reports/_shared';
-import { resolvePrimaryWorkspaceClientId } from '@/lib/primary-workspace-client';
+import { employeeWorkforceWhere } from '@/lib/workforce-scope';
 import { withTenant } from '@/lib/tenant-api';
 
 export const dynamic = 'force-dynamic';
 
-type StatutoryType = 'p9' | 'p10' | 'nssf' | 'shif';
+type StatutoryType = 'p9' | 'p10' | 'nssf' | 'shif' | 'ahl' | 'nita';
 
 const PERSONAL_RELIEF = 2400;
 
@@ -19,7 +19,9 @@ function asNumber(value: unknown): number {
 }
 
 function reportType(value: string | null): StatutoryType {
-  if (value === 'p10' || value === 'nssf' || value === 'shif') return value;
+  if (value === 'p10' || value === 'nssf' || value === 'shif' || value === 'ahl' || value === 'nita') {
+    return value;
+  }
   return 'p9';
 }
 
@@ -32,10 +34,6 @@ export async function GET(request: NextRequest) {
     const { year, month, periodLabel } = parsePeriod(request.nextUrl.searchParams.get('period'));
     const type = reportType(request.nextUrl.searchParams.get('type'));
     const format = parseFormat(request);
-    const workspaceClientId = await ctx.run((tx) =>
-      resolvePrimaryWorkspaceClientId(tx, null, request, ctx.organizationId),
-    );
-
     const where =
       type === 'p9'
         ? { year }
@@ -49,10 +47,7 @@ export async function GET(request: NextRequest) {
         where: {
           ...ctx.where(),
           ...where,
-          employee: {
-            outsourcingClientId: workspaceClientId,
-            client: { organizationId: ctx.organizationId },
-          },
+          employee: employeeWorkforceWhere(ctx.organizationId),
         },
         include: {
           employee: {
@@ -108,6 +103,27 @@ export async function GET(request: NextRequest) {
           (employeeContribution + employerContribution).toFixed(2),
         ];
       });
+    } else if (type === 'ahl') {
+      headers = ['PIN', 'Employee Name', 'Gross Pay', 'Employee Housing Levy', 'Employer Housing Levy', 'Total'];
+      rows = payrollRows.map((row) => {
+        const employeeAhl = asNumber(row.ahl);
+        return [
+          row.employee.kraPin ?? '',
+          `${row.employee.firstName} ${row.employee.lastName}`.trim(),
+          asNumber(row.grossPay).toFixed(2),
+          employeeAhl.toFixed(2),
+          employeeAhl.toFixed(2),
+          (employeeAhl * 2).toFixed(2),
+        ];
+      });
+    } else if (type === 'nita') {
+      headers = ['PIN', 'Employee Name', 'Gross Pay', 'NITA Levy'];
+      rows = payrollRows.map((row) => [
+        row.employee.kraPin ?? '',
+        `${row.employee.firstName} ${row.employee.lastName}`.trim(),
+        asNumber(row.grossPay).toFixed(2),
+        asNumber(row.nita).toFixed(2),
+      ]);
     } else {
       headers = ['PIN', 'Employee Name', 'Gross Pay', 'SHIF Deduction'];
       rows = payrollRows.map((row) => [

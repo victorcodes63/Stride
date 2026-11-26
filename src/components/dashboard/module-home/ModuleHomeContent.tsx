@@ -127,7 +127,7 @@ function buildStats(
           label: 'Leave pending',
           value: pending,
           hint: pending > 0 ? 'Needs approval' : 'Queue clear',
-          href: '/dashboard/staff-leave?tab=approvals',
+          href: '/dashboard/leave?status=pending',
           icon: CalendarClock,
           tone: 'warning',
           warn: pending > 0,
@@ -459,7 +459,7 @@ function buildStats(
 }
 
 export function ModuleHomeContent({ domainId }: { domainId: DashboardModuleDomainId }) {
-  const { user, modules: sessionModules } = useDashboardSession();
+  const { user, modules: sessionModules, overviewCore } = useDashboardSession();
   const navOptions = useDashboardNavBuildOptions();
   const modules = sessionModules ?? BOOTSTRAP_PENDING_MODULES;
   const meta = useMemo(() => getModuleHomeMeta(domainId), [domainId]);
@@ -467,8 +467,8 @@ export function ModuleHomeContent({ domainId }: { domainId: DashboardModuleDomai
     () => buildDomainWorkspacesFromNav(navOptions, domainId),
     [navOptions, domainId],
   );
-  const [loading, setLoading] = useState(true);
-  const [overview, setOverview] = useState<OverviewMetrics | null>(null);
+  const [loading, setLoading] = useState(() => overviewCore == null);
+  const [overview, setOverview] = useState<OverviewMetrics | null>(overviewCore);
   const [fleet, setFleet] = useState<FleetOverview | null>(null);
   const [projectsSummary, setProjectsSummary] = useState<ProjectsSummary | null>(null);
   const [opsSummary, setOpsSummary] = useState<OpsSummary | null>(null);
@@ -476,17 +476,28 @@ export function ModuleHomeContent({ domainId }: { domainId: DashboardModuleDomai
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-
     const needsFleet = domainId === 'fleet-logistics';
     const needsProjects = domainId === 'projects';
     const needsOps = domainId === 'admin-operations';
     const needsOutsourcing = domainId === 'hr-outsourcing';
+    const needsExtra = needsFleet || needsProjects || needsOps || needsOutsourcing;
+
+    if (overviewCore) setOverview(overviewCore);
+    if (overviewCore && !needsExtra) {
+      setLoading(false);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    setLoading(true);
 
     Promise.all([
-      fetch('/api/dashboard/overview?metricsOnly=1&slice=core', { credentials: 'include' }).then(async (r) =>
-        r.ok ? ((await r.json()) as OverviewMetrics) : null,
-      ),
+      overviewCore
+        ? Promise.resolve(overviewCore as OverviewMetrics)
+        : fetch('/api/dashboard/overview?metricsOnly=1&slice=core', { credentials: 'include' }).then(async (r) =>
+            r.ok ? ((await r.json()) as OverviewMetrics) : null,
+          ),
       needsFleet
         ? fetch('/api/fleet/overview', { credentials: 'include' }).then(async (r) =>
             r.ok ? ((await r.json()) as FleetOverview) : null,
@@ -532,7 +543,7 @@ export function ModuleHomeContent({ domainId }: { domainId: DashboardModuleDomai
     return () => {
       cancelled = true;
     };
-  }, [domainId]);
+  }, [domainId, overviewCore]);
 
   const stats = useMemo(
     () => buildStats(domainId, overview, fleet, projectsSummary, opsSummary, outsourcing),

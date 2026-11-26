@@ -362,8 +362,8 @@ export default function DashboardTopbar({
                         onClick={() => setQuickActionsOpen(false)}
                         className="dash-popover-item flex items-center gap-3 px-3 py-2.5 text-sm text-[var(--dash-text)] transition-colors hover:text-[var(--brand-primary)]"
                       >
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-neutral-100">
-                          <Icon className="h-3.5 w-3.5 text-neutral-600" />
+                        <span className="dash-icon-well flex h-7 w-7 shrink-0 items-center justify-center rounded-md">
+                          <Icon className="h-3.5 w-3.5 text-[var(--dash-text-muted)]" />
                         </span>
                         {label}
                       </Link>
@@ -378,17 +378,15 @@ export default function DashboardTopbar({
             ref={utilityIconsRef}
             className="flex h-9 items-center gap-0.5 rounded-lg border border-[var(--dash-border-subtle)] px-0.5"
           >
-            <div className="hidden md:contents">
-              <DashboardThemeToggle />
-              <Link
-                href="/dashboard/help"
-                className={`${iconBtnClass} h-8 w-8`}
-                aria-label="Help and support"
-                title="Help & support"
-              >
-                <HelpCircle className="h-[18px] w-[18px]" strokeWidth={1.75} />
-              </Link>
-            </div>
+            <DashboardThemeToggle className="h-8 w-8" />
+            <Link
+              href="/dashboard/help"
+              className={`${iconBtnClass} hidden h-8 w-8 md:flex`}
+              aria-label="Help and support"
+              title="Help & support"
+            >
+              <HelpCircle className="h-[18px] w-[18px]" strokeWidth={1.75} />
+            </Link>
             <div ref={notificationsRef} className="relative">
               <button
                 type="button"
@@ -434,7 +432,7 @@ export default function DashboardTopbar({
               <button
                 type="button"
                 onClick={() => setNotificationsOpen(false)}
-                className="rounded-md p-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700"
+                className="dash-icon-btn rounded-md p-1"
                 aria-label="Close"
               >
                 <X className="h-4 w-4" />

@@ -15,6 +15,7 @@ type DashboardSessionValue = {
   overviewCore: OverviewCoreMetrics | null;
   overviewLayout: DashboardOverviewLayout | null;
   overviewLayoutIsCustom: boolean;
+  pinnedNav: string[] | null;
 };
 
 const DashboardSessionContext = createContext<DashboardSessionValue>({
@@ -24,6 +25,7 @@ const DashboardSessionContext = createContext<DashboardSessionValue>({
   overviewCore: null,
   overviewLayout: null,
   overviewLayoutIsCustom: false,
+  pinnedNav: null,
 });
 
 export function DashboardSessionProvider({
@@ -33,6 +35,7 @@ export function DashboardSessionProvider({
   overviewCore = null,
   overviewLayout = null,
   overviewLayoutIsCustom = false,
+  pinnedNav = null,
   children,
 }: {
   user: UserSummary | null;
@@ -41,11 +44,20 @@ export function DashboardSessionProvider({
   overviewCore?: OverviewCoreMetrics | null;
   overviewLayout?: DashboardOverviewLayout | null;
   overviewLayoutIsCustom?: boolean;
+  pinnedNav?: string[] | null;
   children: ReactNode;
 }) {
   return (
     <DashboardSessionContext.Provider
-      value={{ user, modules, deploymentTier, overviewCore, overviewLayout, overviewLayoutIsCustom }}
+      value={{
+        user,
+        modules,
+        deploymentTier,
+        overviewCore,
+        overviewLayout,
+        overviewLayoutIsCustom,
+        pinnedNav,
+      }}
     >
       {children}
     </DashboardSessionContext.Provider>

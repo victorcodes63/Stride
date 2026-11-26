@@ -72,19 +72,20 @@ export function DashboardThemeToggle({ variant = 'icon', className = '' }: Dashb
     );
   }
 
-  const Icon = resolved === 'dark' ? Moon : Sun;
-  const label =
-    active === 'system'
-      ? `Appearance: system (${resolved})`
-      : `Appearance: ${active}`;
+  const isDark = resolved === 'dark';
+  const Icon = isDark ? Moon : Sun;
+  const label = isDark ? 'Switch to light theme' : 'Switch to dark theme';
+  const detail =
+    active === 'system' ? `Appearance: system (${resolved})` : `Appearance: ${active}`;
 
   return (
     <button
       type="button"
       className={`${iconBtnClass} ${className}`}
       onClick={() => setTheme(nextAppearance(resolved))}
-      title={label}
+      title={detail}
       aria-label={label}
+      aria-pressed={isDark}
     >
       <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
     </button>

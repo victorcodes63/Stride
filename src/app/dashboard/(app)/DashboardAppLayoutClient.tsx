@@ -7,6 +7,7 @@ import DashboardNav, { readSidebarCollapsed, writeSidebarCollapsed } from '@/com
 import { DashboardSidebarPoweredBy } from '@/components/dashboard/DashboardSidebarPoweredBy';
 import DashboardTopbar from '@/components/dashboard/DashboardTopbar';
 import { DashboardSetupBanner } from '@/components/dashboard/DashboardSetupBanner';
+import { FirstRunBanner } from '@/components/setup/FirstRunBanner';
 import { SupportOperatorBanner } from '@/components/dashboard/SupportOperatorBanner';
 import { PastDueBanner } from '@/components/dashboard/PastDueBanner';
 import {
@@ -22,6 +23,7 @@ import { EntityProvider, type Entity } from '@/components/EntitySwitcher';
 import { BOOTSTRAP_PENDING_MODULES } from '@/lib/bootstrap-pending-modules';
 import type { ModuleKey } from '@/lib/modules';
 import type { OverviewCoreMetrics } from '@/lib/dashboard-overview-metrics';
+import { writeOverviewCoreCache } from '@/lib/dashboard-overview-cache';
 import type { DashboardOverviewLayout } from '@/lib/dashboard-overview-layout';
 import type { DeploymentTier } from '@/lib/deployment-tier';
 import { writeModuleAdminFlagsCookie } from '@/lib/module-cookie';
@@ -44,6 +46,8 @@ type BootstrapPayload = {
  me?: UserSummary;
  modules?: Record<ModuleKey, boolean>;
  overviewCore?: OverviewCoreMetrics;
+ attentionCount?: number;
+ pinnedNav?: string[];
  overviewLayout?: DashboardOverviewLayout;
  overviewLayoutIsCustom?: boolean;
  moduleAdminFlags?: Record<ModuleKey, boolean>;
@@ -91,6 +95,7 @@ export default function DashboardAppLayoutClient({
  const [overviewCore, setOverviewCore] = useState<OverviewCoreMetrics | null>(null);
  const [overviewLayout, setOverviewLayout] = useState<DashboardOverviewLayout | null>(null);
  const [overviewLayoutIsCustom, setOverviewLayoutIsCustom] = useState(false);
+ const [pinnedNav, setPinnedNav] = useState<string[] | null>(null);
  const [pastDueBanner, setPastDueBanner] = useState<{
   visible: boolean;
   graceDaysRemaining: number | null;
@@ -121,7 +126,18 @@ export default function DashboardAppLayoutClient({
  if (!data) return;
  if (data.me) setCurrentUser(data.me);
  if (data.modules) setEnabledModules(data.modules);
- if (data.overviewCore) setOverviewCore(data.overviewCore);
+ if (data.overviewCore) {
+  setOverviewCore(data.overviewCore);
+  if (data.me?.currentOrgId) {
+   writeOverviewCoreCache(
+    data.me.currentOrgId,
+    data.defaultEntityId ?? 'ke',
+    data.overviewCore,
+    data.attentionCount ?? 0,
+   );
+  }
+ }
+ if (Array.isArray(data.pinnedNav)) setPinnedNav(data.pinnedNav);
  if (data.overviewLayout) setOverviewLayout(data.overviewLayout);
  setOverviewLayoutIsCustom(data.overviewLayoutIsCustom === true);
  if (data.deploymentTier) setDeploymentTier(data.deploymentTier);
@@ -169,7 +185,7 @@ export default function DashboardAppLayoutClient({
 
  loadBootstrap();
  const onModulesUpdated = () => {
- fetch('/api/dashboard/bootstrap', { credentials: 'include' })
+ fetch('/api/dashboard/bootstrap?light=1', { credentials: 'include' })
  .then((r) => (r.ok ? r.json() : null))
  .then((data: BootstrapPayload | null) => {
  if (!cancelled && data?.modules) {
@@ -313,6 +329,7 @@ export default function DashboardAppLayoutClient({
  canAccessCompanySetup={canAccessCompanySetup}
  enabledModules={enabledModules}
  currentOrgId={currentUser?.currentOrgId ?? null}
+ initialPinnedHrefs={pinnedNav}
  onNavigate={closeSidebarOnMobile}
  />
 
@@ -336,7 +353,7 @@ export default function DashboardAppLayoutClient({
  title="Account menu"
  aria-label="Account menu"
  aria-expanded={userMenuOpen}
- className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30"
+ className="dash-icon-btn flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30"
  >
  <ChevronDown className={`h-4 w-4 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`} strokeWidth={1.75} />
  </button>
@@ -402,6 +419,7 @@ export default function DashboardAppLayoutClient({
  >
           <SupportOperatorBanner />
           <DashboardSetupBanner />
+          <FirstRunBanner />
           <DashboardSessionProvider
             user={currentUser}
             modules={enabledModules}
@@ -409,6 +427,7 @@ export default function DashboardAppLayoutClient({
             overviewCore={overviewCore}
             overviewLayout={overviewLayout}
             overviewLayoutIsCustom={overviewLayoutIsCustom}
+            pinnedNav={pinnedNav}
           >
           {children}
           </DashboardSessionProvider>

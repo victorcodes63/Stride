@@ -122,9 +122,8 @@ export async function loadOverviewCoreMetrics(
   const userId = params.staff.id;
   const payrollDenied = moduleEnabled(modules, 'payroll') ? !canAccessPayroll(params.staff) : true;
 
-  // Employees belonging to the active workspace client — used to scope the
-  // employee-linked tables. RLS (app.current_org) enforces org isolation on top.
-  const scopedEmployeeIds = Prisma.sql`SELECT "id" FROM "Employee" WHERE "outsourcingClientId" = ${clientId}`;
+  // Company workforce is every Employee in the organisation. RLS still isolates orgs.
+  const scopedEmployeeIds = Prisma.sql`SELECT "id" FROM "Employee" WHERE "organizationId" = ${params.organizationId}`;
   const openStages = Prisma.sql`('lead','qualified','proposal','negotiation')`;
 
   // A metric column: run the subquery when its module/access gate is on,
@@ -149,12 +148,12 @@ export async function loadOverviewCoreMetrics(
   const loadVendorAndPr = !homeOnly;
 
   const columns: Prisma.Sql[] = [
-    col(core, Prisma.sql`(SELECT COUNT(*)::int FROM "Employee" WHERE "outsourcingClientId" = ${clientId})`, zero, 'totalStaff'),
-    col(time, Prisma.sql`(SELECT COUNT(*)::int FROM "AttendanceDaySummary" WHERE "outsourcingClientId" = ${clientId} AND "workDate" = ${todayStr}::date AND "firstInAt" IS NOT NULL)`, zero, 'onDuty'),
+    col(core, Prisma.sql`(SELECT COUNT(*)::int FROM "Employee" WHERE "organizationId" = ${params.organizationId})`, zero, 'totalStaff'),
+    col(time, Prisma.sql`(SELECT COUNT(*)::int FROM "AttendanceDaySummary" WHERE "organizationId" = ${params.organizationId} AND "workDate" = ${todayStr}::date AND "firstInAt" IS NOT NULL)`, zero, 'onDuty'),
     col(time, Prisma.sql`(SELECT COUNT(*)::int FROM "AttendanceException" WHERE "status"::text = 'open' AND "workDate" = ${todayStr}::date AND "employeeId" IN (${scopedEmployeeIds}))`, zero, 'openAttendanceExceptions'),
     col(leave, Prisma.sql`(SELECT COUNT(*)::int FROM "LeaveApplication" WHERE "status"::text = 'pending' AND "employeeId" IN (${scopedEmployeeIds}))`, zero, 'leavePending'),
     col(leave, Prisma.sql`(SELECT COUNT(*)::int FROM "LeaveApplication" WHERE "status"::text = 'approved' AND "startDate" <= ${endToday} AND "endDate" >= ${startToday} AND "employeeId" IN (${scopedEmployeeIds}))`, zero, 'leaveOnToday'),
-    col(leave, Prisma.sql`(SELECT COUNT(*)::int FROM "StaffLeaveApplication" WHERE "status"::text = 'pending')`, zero, 'staffLeavePending'),
+    col(leave, Prisma.sql`(SELECT COUNT(*)::int FROM "StaffLeaveApplication" sla WHERE sla."status"::text = 'pending' AND EXISTS (SELECT 1 FROM "LeaveApprovalStep" s WHERE s."staffLeaveApplicationId" = sla."id" AND s."approverUserId" = ${userId} AND s."status"::text = 'pending'))`, zero, 'staffLeavePending'),
     col(leave, Prisma.sql`(SELECT COUNT(*)::int FROM "StaffLeaveApplication" WHERE "status"::text = 'approved' AND "startDate" <= ${endToday} AND "endDate" >= ${startToday})`, zero, 'staffLeaveOnToday'),
     col(credentials, Prisma.sql`(SELECT COUNT(*)::int FROM "EmployeeCredential" WHERE "status"::text NOT IN ('suspended','revoked') AND "expiryDate" < ${now} AND "employeeId" IN (${scopedEmployeeIds}))`, zero, 'credentialsExpired'),
     col(credentials, Prisma.sql`(SELECT COUNT(*)::int FROM "EmployeeCredential" WHERE "status"::text NOT IN ('suspended','revoked') AND "expiryDate" >= ${now} AND "expiryDate" <= ${horizon90} AND "employeeId" IN (${scopedEmployeeIds}))`, zero, 'credentialsExpiring'),
@@ -330,3 +329,21 @@ export async function loadOverviewDetailsMetrics(
 }
 
 export const OVERVIEW_READ_TX_TIMEOUT_MS = 30_000;
+
+/** Count non-empty Action Center queues from core metrics (nav badge, no extra round-trip). */
+export function countOverviewAttentionQueues(metrics: OverviewCoreMetrics): number {
+  const c = metrics.crossModule;
+  let total = 0;
+  if (metrics.pendingApprovals > 0) total += 1;
+  if (metrics.openAttendanceExceptions > 0) total += 1;
+  if (metrics.credentialsExpired + metrics.credentialsExpiring > 0) total += 1;
+  if (c.invoicesOutstanding > 0) total += 1;
+  if (c.vendorBillsOutstanding > 0) total += 1;
+  if (c.pendingPurchaseRequests > 0) total += 1;
+  if (c.openFleetIncidents > 0) total += 1;
+  if (c.salesPastDueCloses > 0) total += 1;
+  if (c.salesStalledDeals > 0) total += 1;
+  if (c.openHseIncidents + c.openHseActions > 0) total += 1;
+  if (c.assetsPendingHandoverAck > 0) total += 1;
+  return total;
+}

@@ -7,7 +7,7 @@ import {
   startOfDayUtc,
   ymd,
 } from '@/app/api/reports/_shared';
-import { resolvePrimaryWorkspaceClientId } from '@/lib/primary-workspace-client';
+import { employeeWorkforceWhere } from '@/lib/workforce-scope';
 import { withTenant } from '@/lib/tenant-api';
 
 export const dynamic = 'force-dynamic';
@@ -48,17 +48,11 @@ export async function GET(request: NextRequest) {
     const thirtyDaysAgo = new Date(asOfDay.getTime() - 30 * 24 * 60 * 60 * 1000);
     const format = parseFormat(request);
 
-    const workspaceClientId = await ctx.run((tx) =>
-      resolvePrimaryWorkspaceClientId(tx, null, request, ctx.organizationId),
-    );
-
     const employees = await ctx.run((tx) =>
       tx.employee.findMany({
-        where: {
-          outsourcingClientId: workspaceClientId,
-          client: { organizationId: ctx.organizationId },
+        where: employeeWorkforceWhere(ctx.organizationId, null, {
           createdAt: { lte: asOfDay },
-        },
+        }),
         select: {
           id: true,
           createdAt: true,

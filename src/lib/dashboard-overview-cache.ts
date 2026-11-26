@@ -46,6 +46,26 @@ export function readOverviewAttentionCount(orgId: string, entityId: string): num
   return typeof parsed.attentionCount === 'number' ? parsed.attentionCount : null;
 }
 
+/** Update the Action Center nav badge from the live queue (does not require full metrics). */
+export function setOverviewAttentionCount(
+  orgId: string,
+  entityId: string,
+  attentionCount: number,
+): void {
+  if (typeof window === 'undefined') return;
+  const count = Math.max(0, attentionCount);
+  const parsed = readRawCache();
+  if (parsed && parsed.orgId === orgId && parsed.entityId === entityId) {
+    writeOverviewCoreCache(orgId, entityId, parsed.data, count);
+    return;
+  }
+  window.dispatchEvent(
+    new CustomEvent(OVERVIEW_CORE_CACHE_EVENT, {
+      detail: { orgId, entityId, attentionCount: count },
+    }),
+  );
+}
+
 export function writeOverviewCoreCache(
   orgId: string,
   entityId: string,

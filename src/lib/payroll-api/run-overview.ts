@@ -7,6 +7,13 @@ import {
   priorPayrollPeriod,
   sumPayrollTotals,
 } from '@/lib/payroll/run-wizard';
+import { ATTENDANCE_SUMMARY_STATUSES_FOR_PAYROLL } from '@/lib/attendance-reconciliation';
+import {
+  overtimeAmountKes,
+  unpaidDaysFromLeaves,
+  unpaidLeaveDeductionKes,
+} from '@/lib/payroll/period-inputs';
+import { payrollEmployeeWhere } from '@/lib/workforce-scope';
 import { withTenant } from '@/lib/tenant-api';
 import { resolvePayrollClientId, type PayrollHandlerOptions } from './scope';
 
@@ -37,12 +44,10 @@ export function createPayrollRunOverviewHandler({ scope }: PayrollHandlerOptions
         return NextResponse.json({ error: 'Valid month (1-12) and year are required' }, { status: 400 });
       }
 
-      const employeeWhere = {
-        outsourcingClientId: clientId,
+      const employeeWhere = payrollEmployeeWhere(scope, ctx.organizationId, clientId, {
         ...(departmentId ? { departmentId } : {}),
-        employmentStatus: 'active' as const,
-        client: { organizationId: ctx.organizationId },
-      };
+        employmentStatus: 'active',
+      });
 
       const [employees, payrolls, priorPeriod] = await Promise.all([
         ctx.run((tx) =>
@@ -104,6 +109,80 @@ export function createPayrollRunOverviewHandler({ scope }: PayrollHandlerOptions
           },
         }),
       );
+
+      const periodStart = new Date(Date.UTC(year, month - 1, 1));
+      const periodEnd = new Date(Date.UTC(year, month, 1));
+      const employeeIds = employees.map((e) => e.id);
+      const approvedLeave =
+        employeeIds.length === 0
+          ? []
+          : await ctx.run((tx) =>
+              tx.leaveApplication.findMany({
+                where: {
+                  organizationId: ctx.organizationId,
+                  employeeId: { in: employeeIds },
+                  status: 'approved',
+                  startDate: { lt: periodEnd },
+                  endDate: { gte: periodStart },
+                },
+                select: {
+                  employeeId: true,
+                  startDate: true,
+                  endDate: true,
+                  days: true,
+                  leaveType: { select: { name: true, daysPerYear: true } },
+                },
+              }),
+            );
+      const overtimeByEmployee =
+        employeeIds.length === 0
+          ? []
+          : await ctx.run((tx) =>
+              tx.attendanceDaySummary.groupBy({
+                by: ['employeeId'],
+                where: {
+                  organizationId: ctx.organizationId,
+                  employeeId: { in: employeeIds },
+                  workDate: { gte: periodStart, lt: periodEnd },
+                  status: { in: [...ATTENDANCE_SUMMARY_STATUSES_FOR_PAYROLL] },
+                },
+                _sum: { overtimeMinutes: true, holidayOvertimeMinutes: true },
+              }),
+            );
+
+      const overtimeMap = new Map(
+        overtimeByEmployee.map((row) => [
+          row.employeeId,
+          { overtimeMinutes: row._sum.overtimeMinutes ?? 0, holidayOvertimeMinutes: row._sum.holidayOvertimeMinutes ?? 0 },
+        ]),
+      );
+
+      const timeEmployees = employees
+        .map((employee) => {
+          const basic = Number(employee.baseSalary ?? 0);
+          const unpaidDays = unpaidDaysFromLeaves(approvedLeave, employee.id, periodStart, periodEnd);
+          const unpaidAmount = unpaidLeaveDeductionKes(basic, unpaidDays);
+          const ot = overtimeMap.get(employee.id);
+          const overtime = overtimeAmountKes(basic, ot?.overtimeMinutes ?? 0, ot?.holidayOvertimeMinutes ?? 0);
+          if (unpaidDays <= 0 && overtime.totalAmount <= 0) return null;
+          return {
+            employeeId: employee.id,
+            employeeName: `${employee.firstName} ${employee.lastName}`.trim(),
+            unpaidDays,
+            unpaidAmount,
+            overtimeHours: overtime.hours,
+            overtimeAmount: overtime.totalAmount,
+          };
+        })
+        .filter((row): row is NonNullable<typeof row> => row !== null);
+
+      const timeInputs = {
+        unpaidDays: timeEmployees.reduce((s, r) => s + r.unpaidDays, 0),
+        unpaidAmount: timeEmployees.reduce((s, r) => s + r.unpaidAmount, 0),
+        overtimeHours: Math.round(timeEmployees.reduce((s, r) => s + r.overtimeHours, 0) * 100) / 100,
+        overtimeAmount: timeEmployees.reduce((s, r) => s + r.overtimeAmount, 0),
+        employees: timeEmployees.slice(0, 20),
+      };
 
       const readiness = buildEmployeeReadinessRows(employees);
 
@@ -219,6 +298,7 @@ export function createPayrollRunOverviewHandler({ scope }: PayrollHandlerOptions
           issueCount: readiness.rows.length,
           issues: readiness.rows,
         },
+        timeInputs,
         totals,
         variance: {
           priorMonth: variance.priorMonth,

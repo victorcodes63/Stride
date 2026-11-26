@@ -54,9 +54,10 @@ export function entitySlugToStatutoryId(slug: string): EntityId {
 export async function resolveEntityIdOrDefault(
   request: Pick<NextRequest, 'headers' | 'cookies' | 'nextUrl'>,
   organizationId?: string,
+  db?: Parameters<typeof loadOperatingEntitiesSettingsForOrg>[1],
 ): Promise<string> {
   const settings = organizationId
-    ? await loadOperatingEntitiesSettingsForOrg(organizationId)
+    ? await loadOperatingEntitiesSettingsForOrg(organizationId, db)
     : await loadOperatingEntitiesSettings();
   const raw = parseEntitySlugFromRequest(request);
   return resolveEntitySlugOrDefault(raw, settings);

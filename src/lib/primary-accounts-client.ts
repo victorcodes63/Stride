@@ -5,6 +5,14 @@ import { resolvePrimaryWorkspaceClientId } from '@/lib/primary-workspace-client'
 type DbClient = PrismaClient | Prisma.TransactionClient;
 type RequestLike = Pick<NextRequest, 'headers' | 'cookies' | 'nextUrl'> | NextRequest;
 
+/** Existing billing client for this org. GET handlers must use this — never create on read. */
+export async function findPrimaryAccountsClient(db: DbClient, organizationId: string) {
+  return db.accountsClient.findFirst({
+    where: { organizationId },
+    orderBy: { createdAt: 'asc' },
+  });
+}
+
 export async function getOrCreatePrimaryAccountsClient(
   db: DbClient,
   organizationIdOrRequest?: string | RequestLike | null,

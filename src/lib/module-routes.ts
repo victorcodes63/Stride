@@ -62,6 +62,9 @@ export const ROUTE_MODULE_BINDINGS: RouteModuleBinding[] = [
   { prefix: '/dashboard/rota', module: 'time' },
   { prefix: '/dashboard/attendance', module: 'time' },
   { prefix: '/dashboard/biometric-devices', module: 'time' },
+  { prefix: '/dashboard/staff-rota', module: 'time' },
+  { prefix: '/dashboard/staff-attendance', module: 'time' },
+  { prefix: '/dashboard/staff-biometric-devices', module: 'time' },
 
   // —— Leave ——
   { prefix: '/api/ess/leave', module: 'leave' },

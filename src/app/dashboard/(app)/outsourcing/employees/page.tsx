@@ -12,6 +12,7 @@ import {
  Upload,
  UserPlus,
  Users,
+ Wand2,
  X,
 } from 'lucide-react';
 import { useEntity } from '@/components/EntitySwitcher';
@@ -75,7 +76,7 @@ function profileScoreForRecord(employee: EmployeeRecord) {
 }
 
 function EmployeesPageInner() {
- const { activeEntity } = useEntity();
+ const { activeEntity, loading: entityLoading } = useEntity();
  const pathname = usePathname();
  const surface = employeesSurfaceFromPathname(pathname);
  const isOutsourcing = surface.mode === 'outsourcing';
@@ -138,12 +139,13 @@ function EmployeesPageInner() {
  };
 
  useEffect(() => {
-  if (clientsLoading) return;
+  if (entityLoading || clientsLoading) return;
   void fetchEmployees();
- }, [departmentFilter, positionFilter, clientId, scope, presetFilter, activeEntity.id, clientsLoading, surface.apiBase]);
+ }, [departmentFilter, positionFilter, clientId, scope, presetFilter, activeEntity.id, clientsLoading, entityLoading, surface.apiBase]);
 
  useEffect(() => {
   let cancelled = false;
+  if (entityLoading) return undefined;
   if (isOutsourcing && (scope === 'all' || !clientId)) {
    setDepartments([]);
    return undefined;
@@ -163,7 +165,7 @@ function EmployeesPageInner() {
   return () => {
    cancelled = true;
   };
- }, [clientId, scope, activeEntity.id, isOutsourcing, surface.departmentsApi]);
+ }, [clientId, scope, activeEntity.id, entityLoading, isOutsourcing, surface.departmentsApi]);
 
  useEffect(() => {
   setSelectedIds(new Set());
@@ -690,7 +692,11 @@ function EmployeesPageInner() {
  Add your first employee or import a spreadsheet to populate the directory.
  </p>
  <div className="mt-4 flex flex-wrap justify-center gap-2">
- <Link href={linkTo(`${surface.basePath}/new`)} className="btn-primary inline-flex items-center gap-2">
+ <Link href="/dashboard/setup" className="btn-primary inline-flex items-center gap-2">
+ <Wand2 className="h-4 w-4" />
+ First-run setup
+ </Link>
+ <Link href={linkTo(`${surface.basePath}/new`)} className="btn-secondary inline-flex items-center gap-2">
  <UserPlus className="h-4 w-4" />
  Add employee
  </Link>

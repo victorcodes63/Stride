@@ -5,7 +5,7 @@ import {
   parsePeriod,
   respondWithReport,
 } from '@/app/api/reports/_shared';
-import { resolvePrimaryWorkspaceClientId } from '@/lib/primary-workspace-client';
+import { employeeWorkforceWhere } from '@/lib/workforce-scope';
 import { withTenant } from '@/lib/tenant-api';
 
 export const dynamic = 'force-dynamic';
@@ -31,20 +31,13 @@ export async function GET(request: NextRequest) {
 
     const { year, month, periodLabel } = parsePeriod(request.nextUrl.searchParams.get('period'));
     const format = parseFormat(request);
-    const workspaceClientId = await ctx.run((tx) =>
-      resolvePrimaryWorkspaceClientId(tx, null, request, ctx.organizationId),
-    );
-
     const payrollRows = await ctx.run((tx) =>
       tx.payroll.findMany({
         where: {
           ...ctx.where(),
           year,
           month,
-          employee: {
-            outsourcingClientId: workspaceClientId,
-            client: { organizationId: ctx.organizationId },
-          },
+          employee: employeeWorkforceWhere(ctx.organizationId),
         },
         include: {
           employee: {

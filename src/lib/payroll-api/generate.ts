@@ -7,7 +7,13 @@ import { isBiweeklyClient } from '@/lib/biweekly-payroll';
 import { mapOutsourcingClientsToAccountsClients } from '@/lib/payroll-accounts-link';
 import { canAccessPayroll, forbiddenResponse } from '@/lib/demo-route-access';
 import { ATTENDANCE_SUMMARY_STATUSES_FOR_PAYROLL } from '@/lib/attendance-reconciliation';
+import {
+  overtimeAmountKes,
+  unpaidDaysFromLeaves,
+  unpaidLeaveDeductionKes,
+} from '@/lib/payroll/period-inputs';
 import { createWorkflowRun, getPayrollUserIds, sendNotification } from '@/lib/notifications';
+import { payrollEmployeeWhere } from '@/lib/workforce-scope';
 import { withTenant } from '@/lib/tenant-api';
 import {
   payrollApiBase,
@@ -74,11 +80,9 @@ export function createPayrollGenerateHandler({ scope }: PayrollHandlerOptions) {
 
       const employees = await ctx.run((tx) =>
         tx.employee.findMany({
-          where: {
-            outsourcingClientId: clientId,
+          where: payrollEmployeeWhere(scope, ctx.organizationId, clientId, {
             ...(departmentId ? { departmentId } : {}),
-            client: { organizationId: ctx.organizationId },
-          },
+          }),
           select: { id: true, baseSalary: true, outsourcingClientId: true },
         }),
       );
@@ -88,8 +92,10 @@ export function createPayrollGenerateHandler({ scope }: PayrollHandlerOptions) {
       );
 
       const clientModes = new Map<string, string | null>();
+      const clientFrequency = new Map<string, string | null>();
       let statutoryByClient = new Map<string, Awaited<ReturnType<typeof getPayrollStatutoryRates>>>();
-      if (!clientId && employees.length) {
+      const perEmployeeClient = scope === 'internal' && employees.length > 0;
+      if (perEmployeeClient) {
         const clientIds = [...new Set(employees.map((e) => e.outsourcingClientId))];
         const clients = await ctx.run((tx) =>
           tx.outsourcingClient.findMany({
@@ -99,6 +105,7 @@ export function createPayrollGenerateHandler({ scope }: PayrollHandlerOptions) {
         );
         for (const client of clients) {
           clientModes.set(client.id, client.leavePayMode);
+          clientFrequency.set(client.id, client.payrollFrequency);
         }
         statutoryByClient = await getPayrollStatutoryRatesByClient(clientIds, ctx.organizationId);
       }
@@ -128,12 +135,32 @@ export function createPayrollGenerateHandler({ scope }: PayrollHandlerOptions) {
       await ctx.run(async (tx) => {
         const periodStart = new Date(Date.UTC(year, month - 1, 1));
         const periodEnd = new Date(Date.UTC(year, month, 1));
+        const approvedLeave = await tx.leaveApplication.findMany({
+          where: {
+            organizationId: ctx.organizationId,
+            employeeId: { in: toCreate.map((e) => e.id) },
+            status: 'approved',
+            startDate: { lt: periodEnd },
+            endDate: { gte: periodStart },
+          },
+          select: {
+            employeeId: true,
+            startDate: true,
+            endDate: true,
+            days: true,
+            leaveType: { select: { name: true, daysPerYear: true } },
+          },
+        });
         for (const e of toCreate) {
-          const mode =
-            clientId ? leavePayMode : clientModes.get(e.outsourcingClientId) ?? 'none';
-          const rates = clientId
-            ? statutoryRates
-            : statutoryByClient.get(e.outsourcingClientId) ?? statutoryRates;
+          const mode = perEmployeeClient
+            ? clientModes.get(e.outsourcingClientId) ?? 'none'
+            : leavePayMode;
+          const rates = perEmployeeClient
+            ? statutoryByClient.get(e.outsourcingClientId) ?? statutoryRates
+            : statutoryRates;
+          const employeeBiweekly = perEmployeeClient
+            ? isBiweeklyClient(clientFrequency.get(e.outsourcingClientId))
+            : biweekly;
           const basic = e.baseSalary != null ? Number(e.baseSalary) : 0;
           const attendanceAggregate = await tx.attendanceDaySummary.aggregate({
             where: {
@@ -143,39 +170,41 @@ export function createPayrollGenerateHandler({ scope }: PayrollHandlerOptions) {
             },
             _sum: { overtimeMinutes: true, holidayOvertimeMinutes: true },
           });
-          const overtimeMinutes = attendanceAggregate._sum.overtimeMinutes ?? 0;
-          const holidayOvertimeMinutes = attendanceAggregate._sum.holidayOvertimeMinutes ?? 0;
-          const regularOvertimeMinutes = Math.max(0, overtimeMinutes - holidayOvertimeMinutes);
-          const hourlyRate = basic > 0 ? basic / (26 * 8) : 0;
-          const regularOvertimeAmount =
-            Math.round((regularOvertimeMinutes / 60) * hourlyRate * 1.5 * 100) / 100;
-          const holidayOvertimeAmount =
-            Math.round((holidayOvertimeMinutes / 60) * hourlyRate * 2.0 * 100) / 100;
-          const overtimeAmount = regularOvertimeAmount + holidayOvertimeAmount;
+          const overtime = overtimeAmountKes(
+            basic,
+            attendanceAggregate._sum.overtimeMinutes ?? 0,
+            attendanceAggregate._sum.holidayOvertimeMinutes ?? 0,
+          );
           const overtimeAllowance = [
-            ...(regularOvertimeAmount > 0
+            ...(overtime.regularAmount > 0
               ? [
                   {
-                    name: `Overtime 1.5x (${(regularOvertimeMinutes / 60).toFixed(2)}h)`,
-                    amount: regularOvertimeAmount,
+                    name: `Overtime 1.5x (${(overtime.regularMinutes / 60).toFixed(2)}h)`,
+                    amount: overtime.regularAmount,
                   },
                 ]
               : []),
-            ...(holidayOvertimeAmount > 0
+            ...(overtime.holidayAmount > 0
               ? [
                   {
-                    name: `Public holiday overtime (2x) (${(holidayOvertimeMinutes / 60).toFixed(2)}h)`,
-                    amount: holidayOvertimeAmount,
+                    name: `Public holiday overtime (2x) (${(overtime.holidayMinutes / 60).toFixed(2)}h)`,
+                    amount: overtime.holidayAmount,
                   },
                 ]
               : []),
           ];
+          const unpaidDays = unpaidDaysFromLeaves(approvedLeave, e.id, periodStart, periodEnd);
+          const unpaidAmount = unpaidLeaveDeductionKes(basic, unpaidDays);
+          const deductions =
+            unpaidAmount > 0
+              ? [{ name: `Unpaid leave (${unpaidDays} day(s))`, amount: unpaidAmount }]
+              : [];
           const lp =
             mode === 'included_in_gross' || mode === 'paye_only' ? defaultLeavePay : 0;
-          if (biweekly && clientId && basic > 0) {
+          if (employeeBiweekly && basic > 0) {
             const half = Math.round(basic / 2);
             const other = basic - half;
-            const employmentGross = half + other + overtimeAmount;
+            const employmentGross = Math.max(0, half + other + overtime.totalAmount - unpaidAmount);
             const stat = calculateStatutoryForPayroll(mode, employmentGross, lp, 0, rates);
             await tx.payroll.create({
               data: {
@@ -196,11 +225,11 @@ export function createPayrollGenerateHandler({ scope }: PayrollHandlerOptions) {
                 nita: new Decimal(stat.nita),
                 netPay: new Decimal(stat.netPay),
                 allowances: overtimeAllowance,
-                deductions: [],
+                deductions,
               },
             });
           } else {
-            const employmentGross = basic + overtimeAmount;
+            const employmentGross = Math.max(0, basic + overtime.totalAmount - unpaidAmount);
             const stat = calculateStatutoryForPayroll(mode, employmentGross, lp, 0, rates);
             await tx.payroll.create({
               data: {
@@ -219,7 +248,7 @@ export function createPayrollGenerateHandler({ scope }: PayrollHandlerOptions) {
                 nita: new Decimal(stat.nita),
                 netPay: new Decimal(stat.netPay),
                 allowances: overtimeAllowance,
-                deductions: [],
+                deductions,
               },
             });
           }

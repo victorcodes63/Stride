@@ -34,8 +34,33 @@ import {
   parseDashboardOverviewLayout,
   sanitizeDashboardOverviewLayout,
 } from '@/lib/dashboard-overview-preferences';
+import { parsePinnedNavHrefs } from '@/lib/dashboard-nav-preferences';
+import { withOrgContext } from '@/lib/org-context';
+import { resolvePrimaryWorkspaceClientId } from '@/lib/primary-workspace-client';
+import {
+  loadOverviewCoreMetrics,
+  OVERVIEW_READ_TX_TIMEOUT_MS,
+  type OverviewCoreMetrics,
+} from '@/lib/dashboard-overview-metrics';
 
 export const dynamic = 'force-dynamic';
+
+function attentionCountFromCore(metrics: OverviewCoreMetrics): number {
+  const c = metrics.crossModule;
+  let total = 0;
+  if (metrics.pendingApprovals > 0) total += 1;
+  if (metrics.openAttendanceExceptions > 0) total += 1;
+  if (metrics.credentialsExpired + metrics.credentialsExpiring > 0) total += 1;
+  if (c.invoicesOutstanding > 0) total += 1;
+  if (c.vendorBillsOutstanding > 0) total += 1;
+  if (c.pendingPurchaseRequests > 0) total += 1;
+  if (c.openFleetIncidents > 0) total += 1;
+  if (c.salesPastDueCloses > 0) total += 1;
+  if (c.salesStalledDeals > 0) total += 1;
+  if (c.openHseIncidents + c.openHseActions > 0) total += 1;
+  if (c.assetsPendingHandoverAck > 0) total += 1;
+  return total;
+}
 
 /** GET — session user, module flags, and entity switcher config in one round-trip. */
 export async function GET(request: NextRequest) {
@@ -99,8 +124,39 @@ export async function GET(request: NextRequest) {
         organizations,
       });
 
+      const light = request.nextUrl.searchParams.get('light') === '1';
+      let overviewCore = null;
+      if (!light) {
+        try {
+          overviewCore = await withOrgContext(
+            ctx.organizationId,
+            async (tx) => {
+              const clientId = await resolvePrimaryWorkspaceClientId(
+                tx,
+                undefined,
+                request,
+                ctx.organizationId,
+              );
+              return loadOverviewCoreMetrics(tx, {
+                organizationId: ctx.organizationId,
+                staff: ctx.staff,
+                clientId,
+                enabledModules: modules,
+                scope: 'home',
+              });
+            },
+            { timeout: Math.min(OVERVIEW_READ_TX_TIMEOUT_MS, 12_000) },
+          );
+        } catch {
+          overviewCore = null;
+        }
+      }
+
       const response = NextResponse.json({
         me,
+        overviewCore,
+        attentionCount: overviewCore ? attentionCountFromCore(overviewCore) : 0,
+        pinnedNav: parsePinnedNavHrefs(fullUser.dashboardPinnedNav),
         overviewLayout,
         overviewLayoutIsCustom: isLayoutCustomized(overviewLayout),
         deployment: getDeploymentSummary(),

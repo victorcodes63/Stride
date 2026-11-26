@@ -447,7 +447,7 @@ export function buildCrossModuleKpis(input: {
       label: 'HR & Payroll',
       value: input.pendingLeave > 0 ? input.pendingLeave : input.totalStaff,
       note: input.pendingLeave > 0 ? 'Leave awaiting approval' : 'Active staff',
-      href: input.pendingLeave > 0 ? '/dashboard/staff-leave?tab=approvals' : '/dashboard/people',
+      href: input.pendingLeave > 0 ? '/dashboard/leave?status=pending' : '/dashboard/people',
       icon: Users,
       variant: input.pendingLeave > 0 ? 'amber' : 'primary',
       show: on('core') || on('leave'),

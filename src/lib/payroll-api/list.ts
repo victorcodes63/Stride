@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { canAccessPayroll, forbiddenResponse } from '@/lib/demo-route-access';
 import { logAuditEvent } from '@/lib/audit-events';
 import { withTenant } from '@/lib/tenant-api';
+import { payrollEmployeeWhere } from '@/lib/workforce-scope';
 import { payrollApiBase, resolvePayrollClientId, type PayrollHandlerOptions } from './scope';
 
 export function createPayrollListHandler({ scope }: PayrollHandlerOptions) {
@@ -46,14 +47,9 @@ export function createPayrollListHandler({ scope }: PayrollHandlerOptions) {
             month: m,
             year: y,
             ...(employeeIds.length > 0 ? { employeeId: { in: employeeIds } } : {}),
-            ...(clientId || departmentId
-              ? {
-                  employee: {
-                    ...(clientId ? { outsourcingClientId: clientId } : {}),
-                    ...(departmentId ? { departmentId } : {}),
-                  },
-                }
-              : {}),
+            employee: payrollEmployeeWhere(scope, ctx.organizationId, clientId, {
+              ...(departmentId ? { departmentId } : {}),
+            }),
           },
           include: {
             accountsClient: { select: { id: true, name: true } },

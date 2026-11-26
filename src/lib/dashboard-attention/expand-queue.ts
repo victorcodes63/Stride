@@ -123,6 +123,35 @@ export async function expandAttentionQueue(
         }
       }
 
+      if (matchesQueue(queueId, 'leave') && on(modules, 'leave')) {
+        const empRows = await tx.leaveApplication.findMany({
+          where: ctx.where({ status: 'pending' }),
+          include: {
+            leaveType: { select: { name: true } },
+            employee: { select: { firstName: true, lastName: true } },
+          },
+          orderBy: { createdAt: 'asc' },
+          take: cap + 1,
+        });
+        hasMoreByQueue.leave = Boolean(hasMoreByQueue.leave) || empRows.length > cap;
+        for (const row of empRows.slice(0, cap)) {
+          const who = `${row.employee.firstName} ${row.employee.lastName}`.trim();
+          items.push({
+            id: `employee-leave:${row.id}`,
+            queueId: 'leave',
+            domainId: 'hr-payroll',
+            title: `${who} — ${row.leaveType.name}`,
+            detail: `${row.startDate.toISOString().slice(0, 10)} → ${row.endDate.toISOString().slice(0, 10)} · ${row.days} day${row.days === 1 ? '' : 's'}`,
+            tone: 'amber',
+            href: `/dashboard/leave?status=pending`,
+            entityType: 'LeaveApplication',
+            entityId: row.id,
+            actions: [],
+            meta: { employeeName: who, leaveType: row.leaveType.name, days: row.days },
+          });
+        }
+      }
+
       // ── Attendance exceptions ────────────────────────────────────────
       if (matchesQueue(queueId, 'attendance') && on(modules, 'time') && canManageAttendance) {
         const staffIds = await listOrgStaffUserIds(tx, ctx.organizationId);
@@ -145,7 +174,7 @@ export async function expandAttentionQueue(
             title: `Attendance — ${who}`,
             detail: `${row.workDate.toISOString().slice(0, 10)} · ${row.type}`,
             tone: 'rose',
-            href: `/dashboard/attendance?status=open&exception=${row.id}`,
+            href: `/dashboard/staff-attendance?status=open&exception=${row.id}`,
             entityType: 'StaffAttendanceException',
             entityId: row.id,
             actions: RESOLVE_IGNORE,
@@ -193,7 +222,9 @@ export async function expandAttentionQueue(
 
       // ── Unpaid invoices ──────────────────────────────────────────────
       if (matchesQueue(queueId, 'invoices') && on(modules, 'accounts')) {
-        const rows = await tx.accountsInvoice.findMany({
+        let rows: Awaited<ReturnType<typeof tx.accountsInvoice.findMany>> = [];
+        try {
+          rows = await tx.accountsInvoice.findMany({
           where: {
             organizationId: ctx.organizationId,
             status: { in: ['unpaid', 'partial'] },
@@ -207,6 +238,12 @@ export async function expandAttentionQueue(
           orderBy: { dueDate: 'asc' },
           take: cap + 1,
         });
+        } catch (error) {
+          console.error(
+            '[attention] invoices:',
+            error instanceof Error ? error.message : error,
+          );
+        }
         hasMoreByQueue.invoices = rows.length > cap;
         for (const row of rows.slice(0, cap)) {
           const subtotal = row.lines.reduce((s, l) => s + Number(l.amountExVat), 0);

@@ -63,9 +63,10 @@ function queueTabLabel(value: QueueTab) {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-export function EmployeeLeavePanel() {
+export function EmployeeLeavePanel({ orgWide = false }: { orgWide?: boolean }) {
   const searchParams = useSearchParams();
-  const { clientId } = useOutsourcingClient();
+  const outsourcing = useOutsourcingClient({ enabled: !orgWide });
+  const clientId = orgWide ? 'all' : outsourcing.clientId;
   const formatCurrency = useCurrencyFormatter();
   useEntityConfig();
 

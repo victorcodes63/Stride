@@ -12,6 +12,7 @@ import {
   paymentBankForAccountId,
   resolvePaymentAccountId,
 } from '@/lib/payment-accounts';
+import { postInvoiceToGl } from '@/lib/accounting/post-documents';
 
 export const dynamic = 'force-dynamic';
 
@@ -366,6 +367,7 @@ export async function POST(request: NextRequest) {
         select: { id: true, invoiceNumber: true },
       });
 
+        await postInvoiceToGl(tx, ctx.organizationId, inv.id, ctx.staff.id);
         return inv;
       });
 

@@ -1702,6 +1702,8 @@ model PayrollDisbursementLine {
   failureReason String?
   submittedAt   DateTime?
   completedAt   DateTime?
+  /// Set when finance marks this B2C outflow as reconciled (independent of AR receipt matching).
+  reconciledAt  DateTime?
   createdAt     DateTime                      @default(now())
   updatedAt     DateTime                      @updatedAt
 
@@ -4102,7 +4104,7 @@ model ChartOfAccount {
   id             String @id @default(cuid())
   organizationId String @db.Uuid
 
-  code        String           @unique
+  code        String
   name        String
   category    AccountCategory
   parentId    String?
@@ -4117,6 +4119,8 @@ model ChartOfAccount {
 
   journalLines GeneralLedgerEntry[]
 
+  @@unique([organizationId, code])
+  @@index([organizationId])
   @@index([category])
   @@index([parentId])
   @@index([isActive])

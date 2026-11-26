@@ -45,6 +45,20 @@ type RunOverview = {
       issues: Array<'missing_pin' | 'missing_nssf' | 'missing_bank'>;
     }>;
   };
+  timeInputs?: {
+    unpaidDays: number;
+    unpaidAmount: number;
+    overtimeHours: number;
+    overtimeAmount: number;
+    employees: Array<{
+      employeeId: string;
+      employeeName: string;
+      unpaidDays: number;
+      unpaidAmount: number;
+      overtimeHours: number;
+      overtimeAmount: number;
+    }>;
+  };
   totals: {
     gross: number;
     net: number;
@@ -470,6 +484,40 @@ export function PayrollRunWizard({
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                     {overview.setup.staffMissingSalaryCount} employee(s) have no base salary set — they will be
                     skipped or generate a zero run. Set salaries on the employee record first.
+                  </p>
+                )}
+                {overview.timeInputs &&
+                (overview.timeInputs.unpaidDays > 0 || overview.timeInputs.overtimeHours > 0) ? (
+                  <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-3">
+                    <p className="mb-2 text-sm font-medium text-neutral-900">Leave and attendance this period</p>
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      <MiniStat label="Unpaid days" value={overview.timeInputs.unpaidDays} tone="amber" />
+                      <MiniStat label="Unpaid deduction" value={formatCurrency(overview.timeInputs.unpaidAmount)} />
+                      <MiniStat label="Overtime hours" value={overview.timeInputs.overtimeHours} tone="primary" />
+                      <MiniStat label="Overtime pay" value={formatCurrency(overview.timeInputs.overtimeAmount)} tone="emerald" />
+                    </div>
+                    {overview.timeInputs.employees.length > 0 ? (
+                      <ul className="mt-3 max-h-36 space-y-1 overflow-auto text-sm text-neutral-700">
+                        {overview.timeInputs.employees.map((row) => (
+                          <li key={row.employeeId} className="flex flex-wrap gap-x-2">
+                            <span className="font-medium">{row.employeeName}</span>
+                            {row.unpaidDays > 0 ? (
+                              <span className="text-amber-800">{row.unpaidDays} unpaid day(s)</span>
+                            ) : null}
+                            {row.overtimeHours > 0 ? (
+                              <span className="text-primary-800">{row.overtimeHours}h overtime</span>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    <p className="mt-2 text-xs text-neutral-500">
+                      Unpaid leave reduces taxable gross. Overtime from attendance is added at 1.5x (2x on public holidays).
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-sm text-neutral-600">
+                    No unpaid leave or overtime hours found for this period. Generate will use basic pay only.
                   </p>
                 )}
                 {overview.validation.issueCount > 0 ? (

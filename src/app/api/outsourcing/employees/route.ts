@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Decimal } from '@prisma/client/runtime/library';
 import { prisma } from '@/lib/prisma';
-import { resolveEntityIdOrDefault } from '@/lib/entity-request';
 import { resolvePrimaryWorkspaceClientId } from '@/lib/primary-workspace-client';
+import { employeeWorkforceWhere, isAllClientsId } from '@/lib/workforce-scope';
 import {
   allocateNextEmployeeNumber,
   deriveEmployeePrefixFromName,
@@ -29,20 +29,6 @@ export async function GET(request: NextRequest) {
       }
       const { searchParams } = new URL(request.url);
       const requestedClientId = searchParams.get('clientId') || undefined;
-      const entityId = await resolveEntityIdOrDefault(request, ctx.organizationId);
-
-      let clientWhere: { id?: string; entityCode?: string } | undefined;
-      if (requestedClientId === 'all') {
-        clientWhere = entityId ? { entityCode: entityId } : {};
-      } else {
-        const clientId = await resolvePrimaryWorkspaceClientId(
-          prisma,
-          requestedClientId,
-          request,
-          ctx.organizationId,
-        );
-        clientWhere = { id: clientId };
-      }
       const departmentId = searchParams.get('departmentId') || undefined;
       const jobTitle = searchParams.get('jobTitle') || undefined;
       const managerEmployeeId = searchParams.get('managerEmployeeId') || undefined;
@@ -54,14 +40,12 @@ export async function GET(request: NextRequest) {
       const skip = Number.isFinite(offsetRaw) ? Math.max(offsetRaw, 0) : 0;
       const includeSalary = canViewSalaryFields(ctx.staff);
 
-      const employees = await ctx.run((tx) =>
-        tx.employee.findMany({
-          where: {
-            organizationId: ctx.organizationId,
-            client: {
-              organizationId: ctx.organizationId,
-              ...clientWhere,
-            },
+      const employees = await ctx.run(async (tx) => {
+        return tx.employee.findMany({
+          where: employeeWorkforceWhere(
+            ctx.organizationId,
+            isAllClientsId(requestedClientId) ? null : requestedClientId,
+            {
             ...(departmentId ? { departmentId } : {}),
             ...(jobTitle?.trim() ? { jobTitle: { equals: jobTitle.trim(), mode: 'insensitive' } } : {}),
             ...(managerEmployeeId?.trim() ? { managerEmployeeId: managerEmployeeId.trim() } : {}),
@@ -86,7 +70,8 @@ export async function GET(request: NextRequest) {
                   ],
                 }
               : {}),
-          },
+            },
+          ),
           include: {
             client: { select: { id: true, name: true } },
             department: { select: { id: true, name: true } },
@@ -94,8 +79,8 @@ export async function GET(request: NextRequest) {
           orderBy: [{ client: { name: 'asc' } }, { lastName: 'asc' }, { firstName: 'asc' }],
           take,
           skip,
-        }),
-      );
+        });
+      });
 
       const list = employees.map((e) => ({
         id: e.id,

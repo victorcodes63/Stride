@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { resolvePrimaryWorkspaceClientId } from '@/lib/primary-workspace-client';
+import { employeeWorkforceWhere } from '@/lib/workforce-scope';
 import { withTenant, withTenantAudit } from '@/lib/tenant-api';
 
 export async function PATCH(
@@ -27,19 +26,15 @@ export async function PATCH(
     }
 
     const { id } = await params;
-    const clientId = await resolvePrimaryWorkspaceClientId(
-      prisma,
-      request.nextUrl.searchParams.get('clientId'),
-      request,
-      ctx.organizationId,
-    );
-
     const existing = await ctx.run((tx) =>
       tx.leaveApplication.findFirst({
         where: {
           id,
           ...ctx.where(),
-          employee: { outsourcingClientId: clientId },
+          employee: employeeWorkforceWhere(
+            ctx.organizationId,
+            request.nextUrl.searchParams.get('clientId'),
+          ),
         },
       }),
     );

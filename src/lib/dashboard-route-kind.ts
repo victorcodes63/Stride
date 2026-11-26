@@ -12,6 +12,9 @@ const DEEP_PATH_SEGMENTS = new Set(['new', 'edit', 'schedule', 'credit-note', 'p
 /** Routes not in the sidebar catalog but still reachable. */
 const EXTRA_MAIN_ROUTES = new Set([
   '/dashboard/staff-leave',
+  '/dashboard/staff-attendance',
+  '/dashboard/staff-rota',
+  '/dashboard/staff-biometric-devices',
   '/dashboard/staff',
   '/dashboard/clients',
   '/dashboard/insights',

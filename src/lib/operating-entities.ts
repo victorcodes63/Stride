@@ -65,25 +65,53 @@ export async function loadOperatingEntitiesSettings(): Promise<OperatingEntities
   }
 }
 
+type EntitiesDb = {
+  systemSetting: PrismaClient['systemSetting'];
+  organization: PrismaClient['organization'];
+};
+
+const ENTITIES_SETTINGS_TTL_MS = 15_000;
+const entitiesSettingsCache = new Map<string, { value: OperatingEntitiesSettings; expiresAt: number }>();
+
+async function readOperatingEntitiesSettings(
+  db: EntitiesDb,
+  organizationId: string,
+): Promise<OperatingEntitiesSettings> {
+  const row = await db.systemSetting.findUnique({
+    where: systemSettingWhere(organizationId, OPERATING_ENTITIES_SETTINGS_KEY),
+  });
+  if (row) return sanitizeOperatingEntitiesSettings(row.value);
+  const org = await db.organization.findUnique({
+    where: { id: organizationId },
+    select: { name: true },
+  });
+  return buildDefaultOperatingEntitiesSettings(org?.name);
+}
+
+export function invalidateOperatingEntitiesSettingsCache(organizationId?: string): void {
+  if (organizationId) entitiesSettingsCache.delete(organizationId);
+  else entitiesSettingsCache.clear();
+}
+
 /** Tenant-scoped operating entities — avoids leaking demo SwiftFreight config into new orgs. */
 export async function loadOperatingEntitiesSettingsForOrg(
   organizationId: string,
+  db?: EntitiesDb,
 ): Promise<OperatingEntitiesSettings> {
   if (!process.env.DATABASE_URL) {
     return buildDefaultOperatingEntitiesSettings();
   }
+  const cached = entitiesSettingsCache.get(organizationId);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
   try {
-    return await withOrgContext(organizationId, async (tx) => {
-      const row = await tx.systemSetting.findUnique({
-        where: systemSettingWhere(organizationId, OPERATING_ENTITIES_SETTINGS_KEY),
-      });
-      const org = await tx.organization.findUnique({
-        where: { id: organizationId },
-        select: { name: true, country: true, currency: true },
-      });
-      if (row) return sanitizeOperatingEntitiesSettings(row.value);
-      return buildDefaultOperatingEntitiesSettings(org?.name);
+    const value = db
+      ? await readOperatingEntitiesSettings(db, organizationId)
+      : await withOrgContext(organizationId, (tx) => readOperatingEntitiesSettings(tx, organizationId));
+    entitiesSettingsCache.set(organizationId, {
+      value,
+      expiresAt: Date.now() + ENTITIES_SETTINGS_TTL_MS,
     });
+    return value;
   } catch {
     return buildDefaultOperatingEntitiesSettings();
   }

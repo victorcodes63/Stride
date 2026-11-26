@@ -206,9 +206,9 @@ export default async function RootLayout({
     >
       <head>
         <link rel="icon" href={favicon.startsWith('/') ? favicon : `/${favicon}`} />
+        <DashboardThemeScript forceLight={forceLightTheme} />
       </head>
       <body className={`${jakarta.className} antialiased`}>
-        <DashboardThemeScript forceLight={forceLightTheme} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

@@ -5,6 +5,7 @@ import { logAuditEvent } from '@/lib/audit-events';
 import {
   buildDefaultOperatingEntitiesSettings,
   isMultiEntityEnvEnabled,
+  invalidateOperatingEntitiesSettingsCache,
   loadOperatingEntitiesSettings,
   OPERATING_ENTITIES_SETTINGS_KEY,
   sanitizeOperatingEntitiesSettings,
@@ -74,6 +75,7 @@ export async function PATCH(request: NextRequest) {
     });
 
     await syncOperatingEntitiesToOutsourcingClients(prisma, merged, organizationId);
+    invalidateOperatingEntitiesSettingsCache(organizationId);
 
     await logAuditEvent({
       actor,

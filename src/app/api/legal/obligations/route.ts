@@ -1,42 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getOrCreatePrimaryAccountsClient } from '@/lib/primary-accounts-client';
-import { resolvePrimaryWorkspaceClientId } from '@/lib/primary-workspace-client';
 import { buildObligationRegister } from '@/lib/legal/obligations';
 import { withTenant } from '@/lib/tenant-api';
+import { reportApiError } from '@/lib/monitoring';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   return withTenant(request, async (ctx) => {
-    const [contracts, credentials, policies, compliance] = await ctx.run(async (tx) => {
-      const primaryAccountsClient = await getOrCreatePrimaryAccountsClient(
-        tx,
-        ctx.organizationId,
-        request,
-      );
-      const workspaceClientId = await resolvePrimaryWorkspaceClientId(
-        tx,
-        null,
-        request,
-        ctx.organizationId,
-      );
-
-      return Promise.all([
+    try {
+    const org = ctx.where();
+    const [contracts, credentials, policies, compliance] = await ctx.run((tx) =>
+      Promise.all([
         tx.accountsContract.findMany({
-          where: {
-            ...ctx.where(),
-            clientId: primaryAccountsClient.id,
-          },
+          where: org,
           include: { managers: { include: { user: { select: { name: true } } } } },
           orderBy: { endDate: 'asc' },
+          take: 200,
         }),
         tx.employeeCredential.findMany({
           where: {
-            ...ctx.where(),
-            employee: {
-              outsourcingClientId: workspaceClientId,
-              organizationId: ctx.organizationId,
-            },
+            ...org,
             expiryDate: { not: null },
             status: { in: ['active', 'expiring_soon', 'expired'] },
           },
@@ -48,7 +31,7 @@ export async function GET(request: NextRequest) {
         }),
         tx.companyDocument.findMany({
           where: {
-            ...ctx.where(),
+            ...org,
             status: { not: 'archived' },
             expiryDate: { not: null },
           },
@@ -62,15 +45,15 @@ export async function GET(request: NextRequest) {
           take: 200,
         }),
         tx.legalObligation.findMany({
-          where: ctx.where(),
+          where: org,
           include: {
             owner: { select: { name: true } },
           },
           orderBy: { dueDate: 'asc' },
           take: 200,
         }),
-      ]);
-    });
+      ]),
+    );
 
     const obligations = buildObligationRegister({
       contracts: contracts.map((c) => ({
@@ -109,5 +92,12 @@ export async function GET(request: NextRequest) {
         completed: obligations.filter((o) => o.status === 'completed').length,
       },
     });
+    } catch (error) {
+      await reportApiError({
+        route: request.nextUrl?.pathname ?? '/api/legal/obligations',
+        message: error instanceof Error ? error.message : String(error),
+      });
+      return NextResponse.json({ error: 'Failed to load obligations.' }, { status: 500 });
+    }
   });
 }

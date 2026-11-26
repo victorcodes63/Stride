@@ -21,7 +21,7 @@ export async function getOrCreatePrimaryWorkspaceClient(
   organizationId: string,
 ) {
   const impl = async (tx: DbClient) => {
-    const settings = await loadOperatingEntitiesSettingsForOrg(organizationId);
+    const settings = await loadOperatingEntitiesSettingsForOrg(organizationId, tx);
     const defaultEntity = settings.defaultEntityId;
     const existing = await tx.outsourcingClient.findFirst({
       where: { organizationId, entityCode: defaultEntity },
@@ -104,13 +104,13 @@ export async function resolvePrimaryWorkspaceClientId(
     throw new Error('organizationId is required to resolve the primary workspace client.');
   }
 
-  const entityId = request ? await resolveEntityIdOrDefault(request, orgId) : null;
-
   if (isRootPrismaClient(db)) {
+    const entityId = request ? await resolveEntityIdOrDefault(request, orgId) : null;
     return withOrgContext(orgId, (tx) =>
       resolvePrimaryWorkspaceClientIdInTx(tx, requestedClientId, entityId, orgId!),
     );
   }
+  const entityId = request ? await resolveEntityIdOrDefault(request, orgId, db) : null;
   return resolvePrimaryWorkspaceClientIdInTx(db, requestedClientId, entityId, orgId);
 }
 

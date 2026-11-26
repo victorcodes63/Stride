@@ -4,6 +4,8 @@ import { canAccessPayroll, forbiddenResponse } from '@/lib/demo-route-access';
 import { createWorkflowRun, getPayrollUserIds, sendNotification, transitionWorkflowRun } from '@/lib/notifications';
 import { enforceSodCheck, SodViolationError } from '@/lib/admin-security';
 import { guardSensitiveAction } from '@/lib/sensitive-reauth-policy';
+import { payrollEmployeeWhere } from '@/lib/workforce-scope';
+import { postPayrollBatchToGl } from '@/lib/accounting/post-documents';
 import { withTenant } from '@/lib/tenant-api';
 import {
   payrollApiBase,
@@ -64,11 +66,9 @@ export function createPayrollRunApproveHandler({ scope }: PayrollHandlerOptions)
               month,
               year,
               status: 'draft',
-              employee: {
-                outsourcingClientId: clientId,
+              employee: payrollEmployeeWhere(scope, ctx.organizationId, clientId, {
                 ...(departmentId ? { departmentId } : {}),
-                client: { organizationId: ctx.organizationId },
-              },
+              }),
             },
             select: { id: true },
           }),
@@ -79,12 +79,33 @@ export function createPayrollRunApproveHandler({ scope }: PayrollHandlerOptions)
         }
 
         const ids = draftPayrolls.map((p) => p.id);
-        const result = await ctx.run((tx) =>
-          tx.payroll.updateMany({
+        const result = await ctx.run(async (tx) => {
+          const updated = await tx.payroll.updateMany({
             where: { id: { in: ids } },
             data: { status: 'approved' },
-          }),
-        );
+          });
+          const records = await tx.payroll.findMany({
+            where: { id: { in: ids } },
+            select: {
+              grossPay: true,
+              netPay: true,
+              paye: true,
+              nssf: true,
+              nhif: true,
+              ahl: true,
+              nita: true,
+            },
+          });
+          const glSourceId = `${year}-${month}-${clientId}${departmentId ? `-${departmentId}` : ''}`;
+          await postPayrollBatchToGl(tx, {
+            organizationId: ctx.organizationId,
+            sourceId: glSourceId,
+            date: new Date(Date.UTC(year, month, 0)),
+            createdByUserId: ctx.staff.id,
+            records,
+          });
+          return updated;
+        });
 
         await ctx.audit({
           action: 'payroll.run.approve',

@@ -59,6 +59,7 @@ import {
   Handshake,
   Target,
   Palette,
+  BookOpen,
 } from 'lucide-react';
 import type { UserRole } from '@/types/dashboard';
 import { isDashboardNavItemVisible, isNavSectionVisible, type EnabledModulesMap } from '@/lib/nav-modules';
@@ -148,7 +149,7 @@ const primarySections: DashboardNavSection[] = [
     items: [
       { href: '/dashboard/rota', label: 'Rota & scheduling', icon: CalendarDays },
       { href: '/dashboard/attendance', label: 'Attendance', icon: Clock4 },
-      { href: '/dashboard/staff-leave', label: 'Leave', icon: CalendarOff },
+      { href: '/dashboard/leave', label: 'Leave', icon: CalendarOff },
       { href: '/dashboard/biometric-devices', label: 'Biometric devices', icon: Fingerprint },
     ],
   },
@@ -448,6 +449,7 @@ const financeSection: DashboardNavSection = {
     { href: '/dashboard/accounts/vendor-bills', label: 'Vendor bills', icon: FileStack },
     { href: '/dashboard/accounts/expenses', label: 'Expense claims', icon: Receipt },
     { href: '/dashboard/accounts/statements', label: 'Statements', icon: Scale },
+    { href: '/dashboard/accounts/ledger', label: 'Ledger', icon: BookOpen },
     { href: '/dashboard/accounts/budgets', label: 'Budgets', icon: PieChart },
     { href: '/dashboard/accounts/petty-cash', label: 'Petty cash', icon: Coins },
     { href: '/dashboard/accounts/financial-reports', label: 'Financial reports', icon: BarChart3 },

@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { employeeWorkforceWhere } from '@/lib/workforce-scope';
 import { STAFF_USER_TYPE_LABELS } from '@/lib/staff-permissions';
 import type { StaffUserType } from '@/types/dashboard';
 import { dailyRateFromSalary, computeLeaveLiability } from '@/lib/leave/employee-overview';
@@ -182,15 +183,24 @@ export async function buildStaffLeaveReport(
 
 export async function buildOutsourcedLeaveReport(
   tx: Tx,
-  args: { organizationId: string; clientId: string; year: number },
+  args: { organizationId: string; clientId?: string | null; year: number },
 ): Promise<LeaveReportDataset> {
   const { organizationId, clientId, year } = args;
   const { start, end } = yearBounds(year);
 
   const [client, employees] = await Promise.all([
-    tx.outsourcingClient.findUnique({ where: { id: clientId }, select: { name: true, currency: true } }),
+    clientId
+      ? tx.outsourcingClient.findFirst({
+          where: { id: clientId, organizationId },
+          select: { name: true, currency: true },
+        })
+      : tx.outsourcingClient.findFirst({
+          where: { organizationId },
+          select: { name: true, currency: true },
+          orderBy: { createdAt: 'asc' },
+        }),
     tx.employee.findMany({
-      where: { organizationId, outsourcingClientId: clientId, employmentStatus: 'active' },
+      where: employeeWorkforceWhere(organizationId, clientId, { employmentStatus: 'active' }),
       select: {
         id: true,
         firstName: true,

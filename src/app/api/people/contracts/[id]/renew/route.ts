@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getOrCreatePrimaryAccountsClient } from '@/lib/primary-accounts-client';
 import { withTenant } from '@/lib/tenant-api';
 import { reportApiError } from '@/lib/monitoring';
 
@@ -28,13 +27,8 @@ export async function POST(
 
     try {
       const renewed = await ctx.run(async (tx) => {
-        const primaryAccountsClient = await getOrCreatePrimaryAccountsClient(
-          tx,
-          ctx.organizationId,
-          request,
-        );
         const existing = await tx.accountsContract.findFirst({
-          where: { ...ctx.where(), id, clientId: primaryAccountsClient.id },
+          where: { ...ctx.where(), id },
           include: {
             managers: { select: { userId: true } },
           },

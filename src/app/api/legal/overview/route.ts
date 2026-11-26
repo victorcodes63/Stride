@@ -1,6 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getOrCreatePrimaryAccountsClient } from '@/lib/primary-accounts-client';
-import { resolvePrimaryWorkspaceClientId } from '@/lib/primary-workspace-client';
 import { withTenant } from '@/lib/tenant-api';
 import { reportApiError } from '@/lib/monitoring';
 import {
@@ -20,8 +18,13 @@ function daysUntil(date: Date, asOf: Date): number {
   return Math.floor((b - a) / 86_400_000);
 }
 
+function monthKey(date: Date): string {
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
 /** Window (in days) used to flag contracts / credentials / policies as "expiring soon". */
 const SOON_WINDOW_DAYS = 60;
+const CREDENTIAL_ALERT_STATUSES = ['active', 'expiring_soon', 'expired'] as const;
 
 export type LegalOverviewResponse = {
   generatedAt: string;
@@ -54,56 +57,33 @@ export async function GET(request: NextRequest) {
   return withTenant(request, async (ctx) => {
     try {
       const asOf = new Date();
+      const org = ctx.where();
 
-      const [contracts, credentials, policies, obligations] = await ctx.run(async (tx) => {
-        const primaryAccountsClient = await getOrCreatePrimaryAccountsClient(
-          tx,
-          ctx.organizationId,
-          request,
-        );
-        const workspaceClientId = await resolvePrimaryWorkspaceClientId(
-          tx,
-          null,
-          request,
-          ctx.organizationId,
-        );
-
-        return Promise.all([
+      // Four reads, no create-on-GET. Interactive transactions share one
+      // connection so extra counts would only add Nairobi→Neon round trips.
+      const [contracts, credentials, policies, obligations] = await ctx.run((tx) =>
+        Promise.all([
           tx.accountsContract.findMany({
-            where: {
-              ...ctx.where(),
-              clientId: primaryAccountsClient.id,
-            },
+            where: org,
             select: { id: true, endDate: true },
-            orderBy: { endDate: 'asc' },
             take: 500,
           }),
           tx.employeeCredential.findMany({
             where: {
-              ...ctx.where(),
-              employee: {
-                outsourcingClientId: workspaceClientId,
-                organizationId: ctx.organizationId,
-              },
+              ...org,
               expiryDate: { not: null },
-              status: { in: ['active', 'expiring_soon', 'expired'] },
+              status: { in: [...CREDENTIAL_ALERT_STATUSES] },
             },
             select: { id: true, expiryDate: true },
-            orderBy: { expiryDate: 'asc' },
             take: 500,
           }),
           tx.companyDocument.findMany({
-            where: {
-              ...ctx.where(),
-              status: { not: 'archived' },
-              expiryDate: { not: null },
-            },
+            where: { ...org, status: { not: 'archived' }, expiryDate: { not: null } },
             select: { id: true, expiryDate: true },
-            orderBy: { expiryDate: 'asc' },
             take: 500,
           }),
           tx.legalObligation.findMany({
-            where: ctx.where(),
+            where: org,
             select: {
               id: true,
               status: true,
@@ -115,18 +95,20 @@ export async function GET(request: NextRequest) {
             orderBy: { dueDate: 'asc' },
             take: 1000,
           }),
-        ]);
-      });
+        ]),
+      );
 
       // --- Obligation aggregations ---
       const byStatus = { pending: 0, completed: 0, waived: 0 };
       const byUrgency = { overdue: 0, dueSoon: 0, ok: 0 };
-      const byPriority = Object.fromEntries(
-        OBLIGATION_PRIORITIES.map((p) => [p, 0]),
-      ) as Record<LegalObligationPriority, number>;
-      const byCategory = Object.fromEntries(
-        OBLIGATION_CATEGORIES.map((c) => [c, 0]),
-      ) as Record<LegalObligationCategory, number>;
+      const byPriority = Object.fromEntries(OBLIGATION_PRIORITIES.map((p) => [p, 0])) as Record<
+        LegalObligationPriority,
+        number
+      >;
+      const byCategory = Object.fromEntries(OBLIGATION_CATEGORIES.map((c) => [c, 0])) as Record<
+        LegalObligationCategory,
+        number
+      >;
 
       let criticalPending = 0;
       let highPending = 0;
@@ -138,9 +120,9 @@ export async function GET(request: NextRequest) {
 
         if (o.status === 'pending') {
           const days = daysUntil(o.dueDate, asOf);
-          const soon = Math.min(Math.max(o.reminderDays, 1), SOON_WINDOW_DAYS);
+          const reminder = Math.min(Math.max(o.reminderDays, 1), SOON_WINDOW_DAYS);
           if (days < 0) byUrgency.overdue += 1;
-          else if (days <= soon) byUrgency.dueSoon += 1;
+          else if (days <= reminder) byUrgency.dueSoon += 1;
           else byUrgency.ok += 1;
 
           if (o.priority === 'critical') criticalPending += 1;
@@ -148,30 +130,25 @@ export async function GET(request: NextRequest) {
         }
       }
 
-      // --- Contract aggregations ---
-      let contractsExpiring = 0;
+      let contractsExpiringSoon = 0;
       for (const c of contracts) {
-        const days = daysUntil(c.endDate, asOf);
-        if (days <= SOON_WINDOW_DAYS) contractsExpiring += 1;
+        if (daysUntil(c.endDate, asOf) <= SOON_WINDOW_DAYS) contractsExpiringSoon += 1;
       }
 
-      // --- Credential aggregations ---
-      let credentialExpiring = 0;
-      let credentialExpired = 0;
+      let credentialsExpiring = 0;
+      let credentialsExpired = 0;
       for (const cred of credentials) {
         if (!cred.expiryDate) continue;
         const days = daysUntil(cred.expiryDate, asOf);
-        if (days < 0) credentialExpired += 1;
-        else if (days <= SOON_WINDOW_DAYS) credentialExpiring += 1;
+        if (days < 0) credentialsExpired += 1;
+        else if (days <= SOON_WINDOW_DAYS) credentialsExpiring += 1;
       }
-      const credentialAlerts = credentialExpiring + credentialExpired;
+      const credentialAlerts = credentialsExpiring + credentialsExpired;
 
-      // --- Policy aggregations ---
-      let policiesExpiring = 0;
+      let policiesExpiringSoon = 0;
       for (const p of policies) {
         if (!p.expiryDate) continue;
-        const days = daysUntil(p.expiryDate, asOf);
-        if (days <= SOON_WINDOW_DAYS) policiesExpiring += 1;
+        if (daysUntil(p.expiryDate, asOf) <= SOON_WINDOW_DAYS) policiesExpiringSoon += 1;
       }
 
       // --- 6-month upcoming due load trend ---
@@ -179,15 +156,14 @@ export async function GET(request: NextRequest) {
       const monthIndex = new Map<string, number>();
       for (let i = 0; i < 6; i += 1) {
         const d = new Date(Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth() + i, 1));
-        const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+        const key = monthKey(d);
         monthKeys.push(key);
         monthIndex.set(key, i);
       }
       const trendCounts = new Array<number>(6).fill(0);
       const addToTrend = (date: Date | null | undefined) => {
         if (!date) return;
-        const key = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
-        const idx = monthIndex.get(key);
+        const idx = monthIndex.get(monthKey(date));
         if (idx != null) trendCounts[idx] += 1;
       };
       for (const o of obligations) {
@@ -206,15 +182,14 @@ export async function GET(request: NextRequest) {
         return { month: key, label, count: trendCounts[i] };
       });
 
-      // --- Compliance risk score (weighted, capped at 100) ---
       const rawRisk =
         byUrgency.overdue * 14 +
         byUrgency.dueSoon * 5 +
         criticalPending * PRIORITY_WEIGHT.critical * 3 +
         highPending * PRIORITY_WEIGHT.high * 2 +
         credentialAlerts * 3 +
-        contractsExpiring * 2 +
-        policiesExpiring * 2;
+        contractsExpiringSoon * 2 +
+        policiesExpiringSoon * 2;
       const score = Math.min(100, Math.round(rawRisk));
       const level: LegalOverviewResponse['risk']['level'] =
         score >= 75 ? 'high' : score >= 50 ? 'elevated' : score >= 25 ? 'moderate' : 'low';
@@ -228,22 +203,22 @@ export async function GET(request: NextRequest) {
           byPriority,
           byCategory,
         },
-        contracts: { total: contracts.length, expiringSoon: contractsExpiring },
+        contracts: { total: contracts.length, expiringSoon: contractsExpiringSoon },
         credentials: {
           total: credentials.length,
           alerts: credentialAlerts,
-          expiring: credentialExpiring,
-          expired: credentialExpired,
+          expiring: credentialsExpiring,
+          expired: credentialsExpired,
         },
-        policies: { total: policies.length, expiring: policiesExpiring },
+        policies: { total: policies.length, expiring: policiesExpiringSoon },
         risk: { score, level },
         trend,
         stats: {
           overdueObligations: byUrgency.overdue,
           dueSoonObligations: byUrgency.dueSoon,
-          contractsExpiring,
+          contractsExpiring: contractsExpiringSoon,
           credentialAlerts,
-          policiesExpiring,
+          policiesExpiring: policiesExpiringSoon,
         },
       };
 

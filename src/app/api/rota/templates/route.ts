@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { canWriteRota } from '@/lib/rota/api-auth';
 import { resolvePrimaryWorkspaceClientId } from '@/lib/primary-workspace-client';
+import { explicitClientId } from '@/lib/workforce-scope';
 import { withTenant } from '@/lib/tenant-api';
 
 export async function GET(request: NextRequest) {
@@ -11,14 +12,12 @@ export async function GET(request: NextRequest) {
     }
 
     const list = await ctx.run(async (tx) => {
-      const clientId = await resolvePrimaryWorkspaceClientId(
-        tx,
-        requestedClientId,
-        request,
-        ctx.organizationId,
-      );
+      const explicit = explicitClientId(requestedClientId);
+      const clientId = explicit
+        ? await resolvePrimaryWorkspaceClientId(tx, explicit, request, ctx.organizationId)
+        : null;
       return tx.shiftTemplate.findMany({
-        where: ctx.where({ outsourcingClientId: clientId }),
+        where: ctx.where(clientId ? { outsourcingClientId: clientId } : {}),
         orderBy: { name: 'asc' },
       });
     });
@@ -65,7 +64,7 @@ export async function POST(request: NextRequest) {
     const result = await ctx.run(async (tx) => {
       const outsourcingClientId = await resolvePrimaryWorkspaceClientId(
         tx,
-        requestedClientId,
+        explicitClientId(requestedClientId),
         request,
         ctx.organizationId,
       );

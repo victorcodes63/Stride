@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
-import { getOrCreatePrimaryAccountsClient } from '@/lib/primary-accounts-client';
 import { withTenant } from '@/lib/tenant-api';
 import { reportApiError } from '@/lib/monitoring';
 import { parseFormat, respondWithReport } from '@/app/api/reports/_shared';
@@ -30,14 +29,8 @@ export async function GET(request: NextRequest) {
 
     try {
       const rows = await ctx.run(async (tx) => {
-        const primaryAccountsClient = await getOrCreatePrimaryAccountsClient(
-          tx,
-          ctx.organizationId,
-          request,
-        );
         const where: Prisma.AccountsContractWhereInput = {
           ...ctx.where(),
-          clientId: primaryAccountsClient.id,
           AND: contractFilterClauses(query),
         };
         return tx.accountsContract.findMany({

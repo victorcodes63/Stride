@@ -1,4 +1,6 @@
-import type { PrismaClient } from '@prisma/client';
+import type { Prisma, PrismaClient } from '@prisma/client';
+import { roundKes } from '@/lib/money';
+import { employeeWorkforceWhere } from '@/lib/workforce-scope';
 
 const WORKING_DAYS_PER_MONTH = 22;
 
@@ -54,31 +56,40 @@ export type EmployeeLeaveOverview = {
 export function dailyRateFromSalary(baseSalary: number | null | undefined): number {
   const salary = Number(baseSalary ?? 0);
   if (salary <= 0) return 0;
-  return Math.round((salary / WORKING_DAYS_PER_MONTH) * 100) / 100;
+  return roundKes(salary / WORKING_DAYS_PER_MONTH);
 }
 
 export function computeLeaveLiability(remainingDays: number, dailyRate: number): number {
-  return Math.round(remainingDays * dailyRate * 100) / 100;
+  return roundKes(remainingDays * dailyRate);
 }
 
 export async function buildEmployeeLeaveOverview(
-  prisma: PrismaClient,
-  input: { clientId: string; year: number; month: number },
+  prisma: PrismaClient | Prisma.TransactionClient,
+  input: { organizationId: string; clientId?: string | null; year: number; month: number },
 ): Promise<EmployeeLeaveOverview> {
-  const { clientId, year, month } = input;
+  const { organizationId, clientId, year, month } = input;
   const monthStart = new Date(Date.UTC(year, month - 1, 1));
   const monthEnd = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
-
-  const client = await prisma.outsourcingClient.findUnique({
-    where: { id: clientId },
-    select: { currency: true },
+  const employeeFilter = employeeWorkforceWhere(organizationId, clientId, {
+    employmentStatus: 'active',
   });
+
+  const client = clientId
+    ? await prisma.outsourcingClient.findFirst({
+        where: { id: clientId, organizationId },
+        select: { currency: true },
+      })
+    : await prisma.outsourcingClient.findFirst({
+        where: { organizationId },
+        select: { currency: true },
+        orderBy: { createdAt: 'asc' },
+      });
   const currency = client?.currency ?? 'KES';
 
   const [applications, balances, pendingCount] = await Promise.all([
     prisma.leaveApplication.findMany({
       where: {
-        employee: { outsourcingClientId: clientId, employmentStatus: 'active' },
+        employee: employeeFilter,
         status: { in: ['pending', 'approved'] },
         startDate: { lte: monthEnd },
         endDate: { gte: monthStart },
@@ -94,7 +105,7 @@ export async function buildEmployeeLeaveOverview(
     prisma.leaveBalance.findMany({
       where: {
         year,
-        employee: { outsourcingClientId: clientId, employmentStatus: 'active' },
+        employee: employeeFilter,
       },
       include: {
         leaveType: { select: { name: true, daysPerYear: true } },
@@ -112,7 +123,7 @@ export async function buildEmployeeLeaveOverview(
     }),
     prisma.leaveApplication.count({
       where: {
-        employee: { outsourcingClientId: clientId },
+        employee: employeeWorkforceWhere(organizationId, clientId),
         status: 'pending',
       },
     }),
@@ -120,7 +131,7 @@ export async function buildEmployeeLeaveOverview(
 
   const policyAssignments = await prisma.leavePolicyAssignment.findMany({
     where: {
-      employee: { outsourcingClientId: clientId, employmentStatus: 'active' },
+      employee: employeeFilter,
       effectiveFrom: { lte: new Date() },
       OR: [{ effectiveTo: null }, { effectiveTo: { gte: new Date() } }],
     },
@@ -187,7 +198,7 @@ export async function buildEmployeeLeaveOverview(
     })
     .sort((a, b) => b.liabilityAmount - a.liabilityAmount);
 
-  const totalAmount = liabilityRows.reduce((sum, row) => sum + row.liabilityAmount, 0);
+  const totalAmount = roundKes(liabilityRows.reduce((sum, row) => sum + row.liabilityAmount, 0));
   const onLeaveThisMonth = calendar.filter((c) => c.status === 'approved').length;
   const totalRemainingDays = balances.reduce((sum, b) => sum + b.balance, 0);
 

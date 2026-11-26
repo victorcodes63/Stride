@@ -1,3 +1,5 @@
+import { roundKes } from '@/lib/money';
+
 export type MpesaDisbursementRow = {
   lineId: string;
   batchId: string;
@@ -51,4 +53,8 @@ export function matchMpesaReferences(
     if (lineId) matches.set(r.paymentId, lineId);
   }
   return matches;
+}
+
+export function unmatchedKes(amount: number, allocated: number): number {
+  return Math.max(0, roundKes(amount - allocated));
 }

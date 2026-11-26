@@ -21,7 +21,11 @@ export async function withOrgContext<T>(
         setActiveOrganizationId(null);
       }
     },
-    { timeout: options?.timeout ?? 5_000 },
+    // Nairobi → Neon us-east-1 is ~250ms RTT. Prisma's 5s default expires on any
+    // hub page that does a handful of sequential queries, which surfaces as a
+    // "Something went wrong" on otherwise-live modules. 15s is a safety net;
+    // handlers should still keep work small and parallel.
+    { timeout: options?.timeout ?? 15_000 },
   );
 }
 

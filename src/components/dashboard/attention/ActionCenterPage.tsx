@@ -16,6 +16,9 @@ import {
 import { DashboardPage, DashboardPageHeader } from '@/components/dashboard/DashboardPage';
 import { DashboardPageSkeleton } from '@/components/dashboard/DashboardAsyncState';
 import { StrideButton } from '@/components/ui/stride-button';
+import { useEntity } from '@/components/EntitySwitcher';
+import { useDashboardSession } from '@/contexts/dashboard-session';
+import { setOverviewAttentionCount } from '@/lib/dashboard-overview-cache';
 import type {
   AttentionAction,
   AttentionActionKind,
@@ -176,6 +179,8 @@ function ActionForm({
 export function ActionCenterPage() {
   const searchParams = useSearchParams();
   const typeFilter = searchParams.get('type') as AttentionQueueId | null;
+  const { user } = useDashboardSession();
+  const { activeEntity } = useEntity();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -195,16 +200,21 @@ export function ActionCenterPage() {
       const res = await fetch(`/api/dashboard/attention${qs}`, { cache: 'no-store' });
       const data = (await res.json()) as AttentionResponse;
       if (!res.ok) throw new Error(data.error || 'Failed to load queue');
-      setItems(data.items ?? []);
-      setSummary(data.summary ?? { total: 0, critical: 0, byQueue: {} });
+      const nextItems = data.items ?? [];
+      const nextSummary = data.summary ?? { total: 0, critical: 0, byQueue: {} };
+      setItems(nextItems);
+      setSummary(nextSummary);
       setFocusIndex(0);
       setPendingAction(null);
+      if (user?.currentOrgId && !typeFilter) {
+        setOverviewAttentionCount(user.currentOrgId, activeEntity.id, nextSummary.total);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load');
     } finally {
       setLoading(false);
     }
-  }, [typeFilter]);
+  }, [typeFilter, user?.currentOrgId, activeEntity.id]);
 
   useEffect(() => {
     void load();
@@ -254,6 +264,9 @@ export function ActionCenterPage() {
               return acc;
             }, {}),
           });
+          if (user?.currentOrgId) {
+            setOverviewAttentionCount(user.currentOrgId, activeEntity.id, next.length);
+          }
           return next;
         });
       } catch (e) {
@@ -262,7 +275,7 @@ export function ActionCenterPage() {
         setBusy(false);
       }
     },
-    [],
+    [user?.currentOrgId, activeEntity.id],
   );
 
   const grouped = useMemo(() => {

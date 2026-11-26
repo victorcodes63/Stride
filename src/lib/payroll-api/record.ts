@@ -14,6 +14,7 @@ import { ATTENDANCE_SUMMARY_STATUSES_FOR_PAYROLL } from '@/lib/attendance-reconc
 import { getPayrollUserIds, sendNotification, transitionWorkflowRun } from '@/lib/notifications';
 import { enforceSodCheck, SodViolationError } from '@/lib/admin-security';
 import { guardSensitiveAction } from '@/lib/sensitive-reauth-policy';
+import { splitPayrollDeductions, taxableEmploymentGross } from '@/lib/payroll/period-inputs';
 import { withTenant } from '@/lib/tenant-api';
 import { payrollApiBase, payrollBasePath, type PayrollHandlerOptions } from './scope';
 
@@ -236,12 +237,14 @@ export function createPayrollRecordPatchHandler({ scope }: PayrollHandlerOptions
         const allowancesVal = allowances ?? (existing.allowances as { name: string; amount: number }[]) ?? [];
         const deductionsVal = deductions ?? (existing.deductions as { name: string; amount: number }[]) ?? [];
         const allowancesTotal = allowancesVal.reduce((s, a) => s + (a?.amount ?? 0), 0);
-        const otherDeductionsTotal = deductionsVal.reduce((s, d) => s + (d?.amount ?? 0), 0);
+        const { unpaid: unpaidDeduction, other: otherDeductionsTotal } = splitPayrollDeductions(deductionsVal);
 
-        const employmentGross =
+        const employmentGross = taxableEmploymentGross(
           biweeklyMode && p1 != null && p2 != null
             ? p1 + p2 + allowancesTotal
-            : (basicPay != null ? Number(basicPay) : Number(existing.basicPay)) + allowancesTotal;
+            : (basicPay != null ? Number(basicPay) : Number(existing.basicPay)) + allowancesTotal,
+          unpaidDeduction,
+        );
         const leavePayNum =
           leavePayBody != null ? Number(leavePayBody) : Number(existing.leavePay ?? 0);
         const leavePayMode = existing.employee.client.leavePayMode ?? 'none';
@@ -270,7 +273,7 @@ export function createPayrollRecordPatchHandler({ scope }: PayrollHandlerOptions
         if (recalculateStatutory) {
           const calc = calculateStatutoryForPayroll(
             leavePayMode,
-            biweeklyMode && p1 != null && p2 != null ? p1 + p2 + allowancesTotal : Number(existing.basicPay) + allowancesTotal,
+            employmentGross,
             leavePayNum,
             otherDeductionsTotal,
             statutoryRates,

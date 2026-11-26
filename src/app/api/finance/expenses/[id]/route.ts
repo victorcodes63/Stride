@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { withTenant } from '@/lib/tenant-api';
+import { withAccountsTenant } from '@/lib/accounts-tenant-api';
 import { reportApiError } from '@/lib/monitoring';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  return withTenant(request, async (ctx) => {
+  return withAccountsTenant(request, async (ctx) => {
     const { id } = await params;
 
     try {
@@ -40,7 +40,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  return withTenant(request, async (ctx) => {
+  return withAccountsTenant(request, async (ctx) => {
     const { id } = await params;
 
     let body: Record<string, unknown>;

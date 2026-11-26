@@ -90,6 +90,9 @@ const SEGMENT_LABELS: Record<string, string> = {
 /** Routes not in the sidebar catalog but still reachable. */
 const EXTRA_ROUTE_LABELS: Record<string, string> = {
   '/dashboard/staff-leave': 'Staff leave',
+  '/dashboard/staff-attendance': 'Staff attendance',
+  '/dashboard/staff-rota': 'Staff rota',
+  '/dashboard/staff-biometric-devices': 'Staff biometric devices',
   '/dashboard/staff': 'Staff',
   '/dashboard/clients': 'Clients',
   '/dashboard/insights': 'Insights',

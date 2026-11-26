@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isFeatureEnabled } from '@/lib/feature-flags';
 import { resolvePrimaryWorkspaceClientId } from '@/lib/primary-workspace-client';
+import { explicitClientId } from '@/lib/workforce-scope';
 import { withTenant } from '@/lib/tenant-api';
 
 export async function GET(request: NextRequest) {
@@ -11,14 +12,12 @@ export async function GET(request: NextRequest) {
       }
       const requestedClientId = request.nextUrl.searchParams.get('clientId') || undefined;
       const payload = await ctx.run(async (tx) => {
-        const clientId = await resolvePrimaryWorkspaceClientId(
-          tx,
-          requestedClientId,
-          request,
-          ctx.organizationId,
-        );
+        const explicit = explicitClientId(requestedClientId);
+        const clientId = explicit
+          ? await resolvePrimaryWorkspaceClientId(tx, explicit, request, ctx.organizationId)
+          : null;
         const devices = await tx.biometricDevice.findMany({
-          where: ctx.where({ outsourcingClientId: clientId }),
+          where: ctx.where(clientId ? { outsourcingClientId: clientId } : {}),
           include: {
             client: { select: { id: true, name: true } },
             _count: { select: { punches: true } },
