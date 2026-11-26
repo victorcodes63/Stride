@@ -8,6 +8,7 @@ import crypto from 'crypto';
 import { withAuthPublicLookup } from '@/lib/auth/auth-public-lookup';
 import { prisma } from '@/lib/prisma';
 import { withOrgContext } from '@/lib/org-context';
+import { ensureEmployeeForStaffUser } from '@/lib/org-setup/ensure-staff-employee';
 import { buildStaffSessionForUser } from '@/lib/staff-session-issue';
 import { findOrgMembershipForLogin, NoOrgMembershipForLoginError } from '@/lib/org-membership';
 import {
@@ -107,7 +108,7 @@ async function findOrProvisionUser(
         isActive: true,
         updatedAt: new Date(),
       },
-      select: { id: true, role: true, isActive: true },
+      select: { id: true, role: true, isActive: true, name: true },
     });
     await tx.organizationMembership.create({
       data: {
@@ -116,6 +117,11 @@ async function findOrProvisionUser(
         role: 'staff',
         updatedAt: new Date(),
       },
+    });
+    await ensureEmployeeForStaffUser(tx, organizationId, {
+      name: user.name,
+      email,
+      role: 'staff',
     });
     return user;
   });

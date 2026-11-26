@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   allModulesAdminEnabled,
   defaultModuleAdminFlags,
+  foundationalModulesOnly,
   hrEssentialsModuleAdminFlags,
   isModuleLicensed,
   listLicensedModules,
@@ -77,9 +78,12 @@ describe('modules', () => {
     const flags = defaultModuleAdminFlags();
     expect(flags.core).toBe(true);
     expect(flags.accounts).toBe(true);
+    expect(flags.payroll).toBe(true);
+    expect(flags.leave).toBe(true);
+    expect(flags.time).toBe(true);
+    expect(flags.ess).toBe(true);
     expect(flags.assets).toBe(false);
     expect(flags.fleet).toBe(false);
-    expect(flags.leave).toBe(true);
   });
 
   it('resolveEffectiveModules requires license and admin toggle', () => {
@@ -160,6 +164,20 @@ describe('modules', () => {
     });
     expect(effective.fleet).toBe(false);
     expect(effective.procurement).toBe(false);
-    expect(effective.leave).toBe(false);
+    expect(effective.ats).toBe(false);
+    expect(effective.leave).toBe(true);
+    expect(effective.payroll).toBe(true);
+    expect(effective.time).toBe(true);
+  });
+
+  it('keeps HR & Payroll on when org entitlements have not synced', () => {
+    const fallback = foundationalModulesOnly();
+    expect(fallback.payroll).toBe(true);
+    expect(fallback.leave).toBe(true);
+    expect(fallback.time).toBe(true);
+    expect(fallback.ess).toBe(true);
+    expect(fallback.accounts).toBe(true);
+    expect(fallback.ats).toBe(false);
+    expect(fallback.fleet).toBe(false);
   });
 });

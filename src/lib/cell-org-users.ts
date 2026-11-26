@@ -3,6 +3,7 @@ import { hash } from "bcryptjs";
 
 import { prisma } from "@/lib/prisma";
 import { withOrgContext } from "@/lib/org-context";
+import { ensureEmployeeForStaffUser } from "@/lib/org-setup/ensure-staff-employee";
 
 export type TenantOrgUserRow = {
   userId: string;
@@ -113,6 +114,12 @@ export async function createOrganizationUser(input: {
         status: "active",
         updatedAt: new Date(),
       },
+    });
+
+    await ensureEmployeeForStaffUser(tx, input.organizationId, {
+      name: user.name,
+      email: user.email,
+      role: membership.role,
     });
 
     return {

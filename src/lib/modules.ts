@@ -10,6 +10,7 @@
  */
 
 import { isDemoMode, isPublicDemoMode } from '@/lib/deployment-flags';
+import { MODULE_BUCKET } from '@/lib/entitlement-buckets';
 import { MODULE_DEFINITIONS, type ModuleKey, type ModulePhase } from '@/lib/module-catalog';
 import {
   buildModuleUiGroups,
@@ -142,25 +143,19 @@ function isSubscribed(
   subscribed: Partial<Record<ModuleKey, boolean>> | undefined,
 ): boolean {
   if (!subscribed) return true;
-  if (key === 'core') return subscribed.core !== false;
-  if (key === 'accounts') return subscribed.accounts !== false;
+  /** HR & Payroll + Finance stay on for every active account. Hide via Company Setup or MODULE_*. */
+  if (MODULE_BUCKET[key] === 'foundational') return true;
   if (subscribed[key] === true) return true;
   if (key === 'legal' && subscribed.documents === true) return true;
   if (key === 'documents' && subscribed.legal === true) return true;
   return false;
 }
 
-/** Fail-closed module map when control plane sync is configured but org cache is missing. */
+/** Fail-closed map when control-plane sync is configured but org cache is missing. */
 export function foundationalModulesOnly(): Partial<Record<ModuleKey, boolean>> {
   return MODULE_DEFINITIONS.reduce(
     (acc, def) => {
-      if (!def.canDisable || def.key === 'accounts') {
-        acc[def.key] = true;
-      } else if (def.key === 'ess') {
-        acc[def.key] = true;
-      } else {
-        acc[def.key] = false;
-      }
+      acc[def.key] = MODULE_BUCKET[def.key] === 'foundational';
       return acc;
     },
     {} as Partial<Record<ModuleKey, boolean>>,

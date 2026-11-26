@@ -58,6 +58,13 @@ describe('foundationalModulesOnly', () => {
   it('keeps recruitment off by default', () => {
     expect(foundationalModulesOnly().ats).toBe(false);
   });
+
+  it('includes payroll, leave, and time as HR & Payroll', () => {
+    const fallback = foundationalModulesOnly();
+    expect(fallback.payroll).toBe(true);
+    expect(fallback.leave).toBe(true);
+    expect(fallback.time).toBe(true);
+  });
 });
 
 describe('resolveSessionEntitlements sync', () => {

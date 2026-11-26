@@ -531,9 +531,10 @@ export async function generateLetterheadInvoicePdf(
       const padX = 22;
       const padTop = 18;
       const padBottom = 16;
-      const gap = 18;
-      const innerW = CW - padX * 2;
-      const colW = (innerW - gap * 2) / 3;
+      const colGap = 16;
+      const innerLeft = MARGIN_X + padX;
+      const innerRight = X1 - padX;
+      const innerW = innerRight - innerLeft;
       const purpose = pd.purposeTitle?.trim() ?? '';
       const terms = data.dueDate
         ? `Please pay by ${longDate(data.dueDate)} and quote invoice no. ${data.documentNumber} as your payment reference.`
@@ -542,14 +543,49 @@ export async function generateLetterheadInvoicePdf(
       const termsLines = wrapToWidth(clean(terms), sans, 8.2, innerW);
 
       const valueSize = (f: PayField) => (f.emphasize ? 10.5 : 9.4);
+      const labelWidth = (s: string) => {
+        const t = clean(s.toUpperCase());
+        const size = 6.8;
+        const track = 0.9;
+        return Array.from(t).reduce((w, ch) => w + sansBold.widthOfTextAtSize(ch, size) + track, -track);
+      };
+      const fieldWidth = (f: PayField, maxW: number) => {
+        const size = valueSize(f);
+        const lines = wrapToWidth(clean(f.value), sansBold, size, maxW);
+        const valueW = Math.max(0, ...lines.map((l) => sansBold.widthOfTextAtSize(l, size)));
+        return Math.max(labelWidth(f.label), valueW);
+      };
+      const colFields = [0, 1, 2].map((i) => [primary[i], secondary[i]].filter(Boolean) as PayField[]);
+      const measureCap = innerW * 0.45;
+      const natural = colFields.map((fields) =>
+        fields.length ? Math.max(...fields.map((f) => fieldWidth(f, measureCap))) : 0,
+      );
+      const leftW = natural[0];
+      const midW = natural[1];
+      const rightW = natural[2];
+      const leftX = innerLeft;
+      const rightX = rightW > 0 ? innerRight - rightW : innerRight;
+      const midSpaceStart = leftX + leftW;
+      const midSpaceEnd = rightX;
+      const midCenter = (midSpaceStart + midSpaceEnd - midW) / 2;
+      const midMin = midSpaceStart + colGap;
+      const midMax = midSpaceEnd - midW - colGap;
+      const midX = midW > 0 ? Math.max(midMin, Math.min(midCenter, midMax)) : midSpaceStart;
+      const colX = [leftX, midX, rightX];
+      const colW = [
+        leftW || innerW / 3,
+        Math.min(midW || innerW / 3, Math.max(24, rightX - midX - colGap)),
+        rightW || innerW / 3,
+      ];
+
       const measureRow = (fields: PayField[]) => {
         if (!fields.length) return 0;
         let max = 0;
-        for (const f of fields) {
+        fields.forEach((f, i) => {
           const size = valueSize(f);
-          const lines = wrapToWidth(clean(f.value), sansBold, size, colW);
+          const lines = wrapToWidth(clean(f.value), sansBold, size, colW[i] ?? innerW / 3);
           max = Math.max(max, 10 + lines.length * (size + 2.5));
-        }
+        });
         return max;
       };
       const primaryH = measureRow(primary);
@@ -584,7 +620,7 @@ export async function generateLetterheadInvoicePdf(
         color: ACCENT,
       });
 
-      const contentX = MARGIN_X + padX;
+      const contentX = innerLeft;
       let py = panelTop - padTop;
       label(cur.page, 'Payment details', contentX, py);
       py -= headingH;
@@ -596,10 +632,11 @@ export async function generateLetterheadInvoicePdf(
 
       const drawRow = (fields: PayField[], y: number) => {
         fields.forEach((f, i) => {
-          const x = contentX + i * (colW + gap);
+          const x = colX[i] ?? contentX;
+          const width = colW[i] ?? innerW / 3;
           label(cur.page, f.label, x, y);
           const size = valueSize(f);
-          const lines = wrapToWidth(clean(f.value), sansBold, size, colW);
+          const lines = wrapToWidth(clean(f.value), sansBold, size, width);
           let vy = y - 13;
           for (const l of lines) {
             text(cur.page, l, x, vy, size, sansBold, INK);
@@ -617,7 +654,7 @@ export async function generateLetterheadInvoicePdf(
       }
 
       py -= 10;
-      hRule(cur.page, py, contentX, X1 - padX, 0.5, LINE);
+      hRule(cur.page, py, contentX, innerRight, 0.5, LINE);
       py -= 14;
       for (const l of termsLines) {
         text(cur.page, l, contentX, py, 8.2, sans, STONE);

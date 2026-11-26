@@ -2,12 +2,19 @@ import type { Prisma } from '@prisma/client';
 import {
   DEFAULT_KE_LEAVE_TYPES,
   FIRST_RUN_SETTINGS_KEY,
-  SAMPLE_STAFF,
   firstRunComplete,
   sanitizeFirstRunProgress,
+  splitPersonName,
   type FirstRunProgress,
+  type FirstRunSelfEmployee,
+  type FirstRunSelfProfile,
 } from '@/lib/org-setup/first-run';
 import { allocateNextEmployeeNumber, deriveEmployeePrefixFromName } from '@/lib/outsourcing-employee-number';
+import {
+  ensureEmployeeForStaffUser,
+  findEmployeeByStaffEmail,
+  purgeLegacySampleStaff,
+} from '@/lib/org-setup/ensure-staff-employee';
 import { getOrCreatePrimaryWorkspaceClient } from '@/lib/primary-workspace-client';
 import {
   OPERATING_ENTITIES_SETTINGS_KEY,
@@ -31,6 +38,7 @@ export type FirstRunStatus = {
   };
   entity: { legalName: string; kraPin: string };
   payCalendar: { payrollCutoffDay: number };
+  self?: FirstRunSelfProfile;
 };
 
 export async function readFirstRunStatus(tx: Tx, organizationId: string): Promise<FirstRunStatus> {
@@ -91,6 +99,34 @@ export async function readFirstRunStatus(tx: Tx, organizationId: string): Promis
       kraPin: workspace?.kraPin ?? '',
     },
     payCalendar: { payrollCutoffDay },
+  };
+}
+
+export async function withFirstRunSelf(
+  tx: Tx,
+  organizationId: string,
+  staff: { name: string; email: string; role: string },
+): Promise<FirstRunStatus> {
+  await purgeLegacySampleStaff(tx, organizationId);
+  const ensured = await ensureEmployeeForStaffUser(tx, organizationId, staff);
+  if (ensured) {
+    await saveProgress(tx, organizationId, null, { staff: true });
+  }
+  const latest = await readFirstRunStatus(tx, organizationId);
+  const fromAccount = splitPersonName(staff.name);
+  const staffDone = latest.progress.staff || Boolean(ensured);
+  return {
+    ...latest,
+    progress: { ...latest.progress, staff: staffDone },
+    complete: firstRunComplete({ ...latest.progress, staff: staffDone }),
+    self: {
+      name: staff.name,
+      email: staff.email,
+      firstName: ensured?.firstName || fromAccount.firstName,
+      lastName: ensured?.lastName || fromAccount.lastName,
+      jobTitle: ensured?.jobTitle?.trim() || (staff.role === 'admin' ? 'Administrator' : 'Staff'),
+      alreadyEmployee: Boolean(ensured),
+    },
   };
 }
 
@@ -247,42 +283,35 @@ export async function applyStaffStep(
   tx: Tx,
   organizationId: string,
   userId: string | null,
+  input: FirstRunSelfEmployee,
 ): Promise<FirstRunStatus> {
-  const workspace = await getOrCreatePrimaryWorkspaceClient(tx, organizationId);
-  const existingCount = await tx.employee.count({ where: { organizationId } });
-  if (existingCount >= SAMPLE_STAFF.length) {
-    await saveProgress(tx, organizationId, userId, { staff: true });
-    return readFirstRunStatus(tx, organizationId);
+  const firstName = input.firstName?.trim();
+  const lastName = input.lastName?.trim();
+  const email = input.email?.trim().toLowerCase() || null;
+  const jobTitle = input.jobTitle?.trim() || null;
+  if (!firstName || !lastName) {
+    throw Object.assign(new Error('Add your first and last name to join the employee directory.'), { status: 400 });
   }
 
-  const prefix = workspace.employeeNumberPrefix?.trim() || deriveEmployeePrefixFromName(workspace.name);
-  for (const person of SAMPLE_STAFF) {
-    const duplicate = await tx.employee.findFirst({
-      where: {
-        organizationId,
-        OR: [
-          { idNumber: person.idNumber },
-          { firstName: person.firstName, lastName: person.lastName, jobTitle: person.jobTitle },
-        ],
-      },
-      select: { id: true },
+  const existing = email ? await findEmployeeByStaffEmail(tx, organizationId, email) : null;
+  if (existing) {
+    await tx.employee.update({
+      where: { id: existing.id },
+      data: { firstName, lastName, ...(jobTitle ? { jobTitle } : {}), ...(email ? { email } : {}) },
     });
-    if (duplicate) continue;
+  } else {
+    const workspace = await getOrCreatePrimaryWorkspaceClient(tx, organizationId);
+    const prefix = workspace.employeeNumberPrefix?.trim() || deriveEmployeePrefixFromName(workspace.name);
     const employeeNumber = await allocateNextEmployeeNumber(tx, workspace.id, prefix);
     await tx.employee.create({
       data: {
         organizationId,
         outsourcingClientId: workspace.id,
         employeeNumber,
-        firstName: person.firstName,
-        lastName: person.lastName,
-        jobTitle: person.jobTitle,
-        idNumber: person.idNumber,
-        kraPin: person.kraPin,
-        nssfNumber: person.nssfNumber,
-        bankName: person.bankName,
-        bankAccountNumber: person.bankAccountNumber,
-        baseSalary: person.baseSalary,
+        firstName,
+        lastName,
+        email,
+        jobTitle,
         employmentStatus: 'active',
         dateOfJoining: new Date(),
       },
@@ -297,7 +326,15 @@ export async function applyAllFirstRunSteps(
   tx: Tx,
   organizationId: string,
   userId: string | null,
-  input: { legalName?: string; kraPin?: string; payrollCutoffDay?: number },
+  input: {
+    legalName?: string;
+    kraPin?: string;
+    payrollCutoffDay?: number;
+    firstName?: string;
+    lastName?: string;
+    jobTitle?: string;
+    email?: string;
+  },
 ): Promise<FirstRunStatus> {
   await applyEntityStep(tx, organizationId, userId, {
     legalName: input.legalName,
@@ -305,5 +342,10 @@ export async function applyAllFirstRunSteps(
   });
   await applyLeaveTypesStep(tx, organizationId, userId);
   await applyPayCalendarStep(tx, organizationId, userId, input.payrollCutoffDay ?? 25);
-  return applyStaffStep(tx, organizationId, userId);
+  return applyStaffStep(tx, organizationId, userId, {
+    firstName: input.firstName ?? '',
+    lastName: input.lastName ?? '',
+    jobTitle: input.jobTitle,
+    email: input.email,
+  });
 }

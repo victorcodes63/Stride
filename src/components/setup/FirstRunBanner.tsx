@@ -1,22 +1,27 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Wand2 } from 'lucide-react';
 import type { FirstRunProgress } from '@/lib/org-setup/first-run';
-import { firstRunComplete } from '@/lib/org-setup/first-run';
+import { FIRST_RUN_UPDATED_EVENT, firstRunComplete } from '@/lib/org-setup/first-run';
 
 export function FirstRunBanner() {
   const pathname = usePathname();
   const [progress, setProgress] = useState<FirstRunProgress | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     let active = true;
-    fetch('/api/setup/first-run', { credentials: 'include' })
+    fetch('/api/setup/first-run', { credentials: 'include', cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (!active || !data?.progress) return;
+        if (!active || !data) return;
+        if (data.complete) {
+          setProgress({ entity: true, leaveTypes: true, payCalendar: true, staff: true });
+          return;
+        }
+        if (!data.progress) return;
         setProgress(data.progress as FirstRunProgress);
       })
       .catch(() => {});
@@ -25,6 +30,18 @@ export function FirstRunBanner() {
     };
   }, []);
 
+  useEffect(() => {
+    return load();
+  }, [load, pathname]);
+
+  useEffect(() => {
+    const onUpdated = () => {
+      load();
+    };
+    window.addEventListener(FIRST_RUN_UPDATED_EVENT, onUpdated);
+    return () => window.removeEventListener(FIRST_RUN_UPDATED_EVENT, onUpdated);
+  }, [load]);
+
   if (pathname.startsWith('/dashboard/setup')) return null;
   if (!progress || firstRunComplete(progress)) return null;
 
@@ -32,7 +49,7 @@ export function FirstRunBanner() {
     !progress.entity ? 'legal entity' : null,
     !progress.leaveTypes ? 'leave types' : null,
     !progress.payCalendar ? 'pay calendar' : null,
-    !progress.staff ? 'staff' : null,
+    !progress.staff ? 'you as an employee' : null,
   ].filter(Boolean);
 
   return (
@@ -43,7 +60,8 @@ export function FirstRunBanner() {
       <p className="flex items-start gap-2">
         <Wand2 className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
-          Finish first-run setup so payroll has an entity, leave types, a pay calendar, and staff.
+          Finish first-run setup so payroll has an entity, leave types, a pay calendar, and you on the employee
+          directory.
           Still needed: {remaining.join(', ')}.
         </span>
       </p>

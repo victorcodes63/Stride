@@ -38,6 +38,10 @@ import { parsePinnedNavHrefs } from '@/lib/dashboard-nav-preferences';
 import { withOrgContext } from '@/lib/org-context';
 import { resolvePrimaryWorkspaceClientId } from '@/lib/primary-workspace-client';
 import {
+  ensureEmployeeForStaffUser,
+  purgeLegacySampleStaff,
+} from '@/lib/org-setup/ensure-staff-employee';
+import {
   loadOverviewCoreMetrics,
   OVERVIEW_READ_TX_TIMEOUT_MS,
   type OverviewCoreMetrics,
@@ -72,7 +76,11 @@ export async function GET(request: NextRequest) {
     try {
       const storageKey = companySetupStorageKeyFromRequest(request);
       const [fullUser, setup, entitySettings, memberships, entitlements] = await Promise.all([
-        ctx.run((tx) => tx.user.findUnique({ where: { id: ctx.staff.id } })),
+        ctx.run(async (tx) => {
+          await purgeLegacySampleStaff(tx, ctx.organizationId).catch(() => 0);
+          await ensureEmployeeForStaffUser(tx, ctx.organizationId, ctx.staff).catch(() => null);
+          return tx.user.findUnique({ where: { id: ctx.staff.id } });
+        }),
         loadCompanySetupForStorageKey(storageKey, ctx.organizationId),
         loadOperatingEntitiesSettingsForOrg(ctx.organizationId),
         ctx.run((tx) => listActiveMemberships(ctx.staff.id, tx as typeof prisma)),

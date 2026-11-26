@@ -31,4 +31,14 @@ describe('nav-modules', () => {
       isDashboardNavItemVisible('/dashboard/employees', 'people-hr', BOOTSTRAP_PENDING_MODULES),
     ).toBe(true);
   });
+
+  it('shows payroll and finance before bootstrap, matching the public package', () => {
+    expect(BOOTSTRAP_PENDING_MODULES.payroll).toBe(true);
+    expect(BOOTSTRAP_PENDING_MODULES.accounts).toBe(true);
+    expect(BOOTSTRAP_PENDING_MODULES.leave).toBe(true);
+    expect(BOOTSTRAP_PENDING_MODULES.ats).toBe(false);
+    expect(
+      isDashboardNavItemVisible('/dashboard/payroll', 'payroll', BOOTSTRAP_PENDING_MODULES),
+    ).toBe(true);
+  });
 });

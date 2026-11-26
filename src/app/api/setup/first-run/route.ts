@@ -5,8 +5,9 @@ import {
   applyLeaveTypesStep,
   applyPayCalendarStep,
   applyStaffStep,
-  readFirstRunStatus,
+  withFirstRunSelf,
 } from '@/lib/org-setup/apply-first-run';
+import { splitPersonName } from '@/lib/org-setup/first-run';
 import { withTenant } from '@/lib/tenant-api';
 
 export const dynamic = 'force-dynamic';
@@ -15,13 +16,25 @@ function canSetup(role: string): boolean {
   return role === 'admin' || role === 'staff';
 }
 
+const NO_STORE = { 'Cache-Control': 'no-store' };
+
+function staffSelfFields(staff: { name: string; email: string }, body: Record<string, unknown>) {
+  const fromAccount = splitPersonName(staff.name);
+  const firstName =
+    typeof body.firstName === 'string' && body.firstName.trim() ? body.firstName.trim() : fromAccount.firstName;
+  const lastName =
+    typeof body.lastName === 'string' && body.lastName.trim() ? body.lastName.trim() : fromAccount.lastName;
+  const jobTitle = typeof body.jobTitle === 'string' ? body.jobTitle.trim() : undefined;
+  return { firstName, lastName, jobTitle, email: staff.email };
+}
+
 export async function GET(request: NextRequest) {
   return withTenant(request, async (ctx) => {
     if (!canSetup(ctx.staff.role)) {
       return NextResponse.json({ error: 'Not authorized.' }, { status: 403 });
     }
-    const status = await ctx.run((tx) => readFirstRunStatus(tx, ctx.organizationId));
-    return NextResponse.json(status);
+    const status = await ctx.run((tx) => withFirstRunSelf(tx, ctx.organizationId, ctx.staff));
+    return NextResponse.json(status, { headers: NO_STORE });
   });
 }
 
@@ -35,36 +48,35 @@ export async function POST(request: NextRequest) {
     const userId = ctx.staff.id;
 
     try {
-      const status = await ctx.run((tx) => {
+      const status = await ctx.run(async (tx) => {
         if (step === 'entity') {
-          return applyEntityStep(tx, ctx.organizationId, userId, {
+          await applyEntityStep(tx, ctx.organizationId, userId, {
             legalName: typeof body.legalName === 'string' ? body.legalName : undefined,
             kraPin: typeof body.kraPin === 'string' ? body.kraPin : undefined,
           });
-        }
-        if (step === 'leaveTypes') {
-          return applyLeaveTypesStep(tx, ctx.organizationId, userId);
-        }
-        if (step === 'payCalendar') {
+        } else if (step === 'leaveTypes') {
+          await applyLeaveTypesStep(tx, ctx.organizationId, userId);
+        } else if (step === 'payCalendar') {
           const cutoff = Number(body.payrollCutoffDay);
-          return applyPayCalendarStep(
+          await applyPayCalendarStep(
             tx,
             ctx.organizationId,
             userId,
             Number.isFinite(cutoff) ? cutoff : 25,
           );
-        }
-        if (step === 'staff') {
-          return applyStaffStep(tx, ctx.organizationId, userId);
-        }
-        if (step === 'all') {
-          return applyAllFirstRunSteps(tx, ctx.organizationId, userId, {
+        } else if (step === 'staff') {
+          await applyStaffStep(tx, ctx.organizationId, userId, staffSelfFields(ctx.staff, body));
+        } else if (step === 'all') {
+          await applyAllFirstRunSteps(tx, ctx.organizationId, userId, {
             legalName: typeof body.legalName === 'string' ? body.legalName : undefined,
             kraPin: typeof body.kraPin === 'string' ? body.kraPin : undefined,
             payrollCutoffDay: Number(body.payrollCutoffDay) || 25,
+            ...staffSelfFields(ctx.staff, body),
           });
+        } else {
+          throw Object.assign(new Error('Unknown setup step.'), { status: 400 });
         }
-        throw Object.assign(new Error('Unknown setup step.'), { status: 400 });
+        return withFirstRunSelf(tx, ctx.organizationId, ctx.staff);
       });
 
       await ctx.audit({
@@ -75,7 +87,7 @@ export async function POST(request: NextRequest) {
         metadata: { step },
       });
 
-      return NextResponse.json(status);
+      return NextResponse.json(status, { headers: NO_STORE });
     } catch (error) {
       const status = (error as { status?: number }).status;
       if (status === 400) {

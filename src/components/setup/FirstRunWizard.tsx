@@ -1,17 +1,13 @@
 'use client';
 
-import {
-  useCallback,
-  useEffect,
-  useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2,
-  Wand2
-} from 'lucide-react';
+import { CheckCircle2, Wand2 } from 'lucide-react';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { DashboardPageHeader } from '@/components/dashboard/DashboardPageHeader';
 import { PlatformContentLoader } from '@/components/platform/PlatformContentLoader';
-import type { FirstRunProgress } from '@/lib/org-setup/first-run';
+import type { FirstRunProgress, FirstRunSelfProfile } from '@/lib/org-setup/first-run';
+import { notifyFirstRunUpdated } from '@/lib/org-setup/first-run';
 
 type FirstRunStatus = {
   complete: boolean;
@@ -19,14 +15,29 @@ type FirstRunStatus = {
   counts: { employees: number; leaveTypes: number; staffLeaveTypes: number };
   entity: { legalName: string; kraPin: string };
   payCalendar: { payrollCutoffDay: number };
+  self?: FirstRunSelfProfile;
 };
 
 const STEPS: Array<{ id: keyof FirstRunProgress; title: string; hint: string }> = [
   { id: 'entity', title: 'Legal entity', hint: 'Name and KRA PIN' },
   { id: 'leaveTypes', title: 'Leave types', hint: 'Kenya defaults including Unpaid' },
   { id: 'payCalendar', title: 'Pay calendar', hint: 'Payroll cutoff day' },
-  { id: 'staff', title: 'Sample staff', hint: 'Five payroll-ready employees' },
+  { id: 'staff', title: 'You as staff', hint: 'Your sign-in account in the directory' },
 ];
+
+function applySelfFields(
+  data: FirstRunStatus,
+  setters: {
+    setFirstName: (v: string) => void;
+    setLastName: (v: string) => void;
+    setJobTitle: (v: string) => void;
+  },
+) {
+  if (!data.self) return;
+  setters.setFirstName(data.self.firstName);
+  setters.setLastName(data.self.lastName);
+  setters.setJobTitle(data.self.jobTitle);
+}
 
 export function FirstRunWizard() {
   const [status, setStatus] = useState<FirstRunStatus | null>(null);
@@ -36,11 +47,14 @@ export function FirstRunWizard() {
   const [legalName, setLegalName] = useState('');
   const [kraPin, setKraPin] = useState('');
   const [cutoff, setCutoff] = useState(25);
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [jobTitle, setJobTitle] = useState('');
 
   const load = useCallback(() => {
     setLoading(true);
     setError(null);
-    fetch('/api/setup/first-run', { credentials: 'include' })
+    fetch('/api/setup/first-run', { credentials: 'include', cache: 'no-store' })
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'Failed to load setup.');
@@ -51,6 +65,7 @@ export function FirstRunWizard() {
         setLegalName(data.entity.legalName);
         setKraPin(data.entity.kraPin);
         setCutoff(data.payCalendar.payrollCutoffDay);
+        applySelfFields(data, { setFirstName, setLastName, setJobTitle });
       })
       .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load setup.'))
       .finally(() => setLoading(false));
@@ -67,19 +82,23 @@ export function FirstRunWizard() {
       const res = await fetch('/api/setup/first-run', {
         method: 'POST',
         credentials: 'include',
+        cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ step, ...extra }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Could not save this step.');
-      setStatus(data as FirstRunStatus);
-      if ((data as FirstRunStatus).entity) {
-        setLegalName((data as FirstRunStatus).entity.legalName);
-        setKraPin((data as FirstRunStatus).entity.kraPin);
+      const next = data as FirstRunStatus;
+      setStatus(next);
+      if (next.entity) {
+        setLegalName(next.entity.legalName);
+        setKraPin(next.entity.kraPin);
       }
-      if ((data as FirstRunStatus).payCalendar) {
-        setCutoff((data as FirstRunStatus).payCalendar.payrollCutoffDay);
+      if (next.payCalendar) {
+        setCutoff(next.payCalendar.payrollCutoffDay);
       }
+      applySelfFields(next, { setFirstName, setLastName, setJobTitle });
+      notifyFirstRunUpdated();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save this step.');
     } finally {
@@ -87,13 +106,16 @@ export function FirstRunWizard() {
     }
   }
 
+  const alreadyEmployee = Boolean(status?.self?.alreadyEmployee);
+  const accountEmail = status?.self?.email ?? '';
+
   return (
     <DashboardPage>
       <DashboardPageHeader
         title="First-run setup"
         icon={Wand2}
         eyebrow="Organisation"
-        description="Give this organisation an entity, Kenya leave types, a pay cutoff, and a starter workforce so HR and payroll can run."
+        description="Give this organisation an entity, Kenya leave types, and a pay cutoff. Anyone who signs in as staff is added to the employee directory automatically."
       />
 
       {loading ? <PlatformContentLoader /> : null}
@@ -198,18 +220,49 @@ export function FirstRunWizard() {
           </section>
 
           <section className="dashboard-surface rounded-xl border p-4 sm:p-5">
-            <h2 className="text-sm font-semibold text-neutral-900">4. Import five staff</h2>
+            <h2 className="text-sm font-semibold text-neutral-900">4. You in the employee directory</h2>
             <p className="mt-1 text-sm text-neutral-600">
-              Adds five Kenyan payroll-ready sample employees (PIN, NSSF, bank, salary). Directory currently has{' '}
-              {status.counts.employees} employee(s).
+              {alreadyEmployee
+                ? `Signed-in staff are added to the directory automatically${accountEmail ? ` (${accountEmail})` : ''}. Confirm your name and job title. Directory currently has ${status.counts.employees} employee(s).`
+                : `This signed-in account should appear in the employee directory — not sample staff.${accountEmail ? ` Signed in as ${accountEmail}.` : ''} Directory currently has ${status.counts.employees} employee(s).`}
             </p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              <label className="text-sm">
+                <span className="mb-1 block text-neutral-700">First name</span>
+                <input
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+                  autoComplete="given-name"
+                />
+              </label>
+              <label className="text-sm">
+                <span className="mb-1 block text-neutral-700">Last name</span>
+                <input
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+                  autoComplete="family-name"
+                />
+              </label>
+              <label className="text-sm">
+                <span className="mb-1 block text-neutral-700">Job title</span>
+                <input
+                  value={jobTitle}
+                  onChange={(e) => setJobTitle(e.target.value)}
+                  className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+                  placeholder="e.g. Managing Director"
+                  autoComplete="organization-title"
+                />
+              </label>
+            </div>
             <button
               type="button"
               disabled={saving !== null}
-              onClick={() => void post('staff')}
+              onClick={() => void post('staff', { firstName, lastName, jobTitle })}
               className="mt-3 inline-flex items-center rounded-lg bg-primary-900 px-4 py-2 text-sm font-medium text-white hover:bg-primary-800 disabled:opacity-50"
             >
-              {saving === 'staff' ? 'Importing…' : 'Import sample staff'}
+              {saving === 'staff' ? 'Saving…' : 'Save my employee record'}
             </button>
           </section>
 

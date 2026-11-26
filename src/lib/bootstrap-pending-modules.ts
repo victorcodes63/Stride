@@ -1,33 +1,12 @@
-import type { ModuleKey } from '@/lib/modules';
+import { MODULE_KEYS, type ModuleKey } from '@/lib/module-registry';
+import { foundationalModulesOnly } from '@/lib/modules';
 
-/** Sidebar defaults before bootstrap — fail closed (no recruitment flash). */
-export const BOOTSTRAP_PENDING_MODULES: Record<ModuleKey, boolean> = {
-  core: true,
-  accounts: true,
-  ess: true,
-  leave: false,
-  time: false,
-  payroll: false,
-  ats: false,
-  performance: false,
-  hse: false,
-  disciplinary: false,
-  reports: false,
-  assets: false,
-  inventory: false,
-  fleet: false,
-  sacco: false,
-  healthcare: false,
-  energy: false,
-  construction: false,
-  communications: false,
-  training: false,
-  documents: false,
-  procurement: false,
-  legal: false,
-  sales: false,
-  projects: false,
-  operations: false,
-  outsourcing: false,
-  assessments: false,
-};
+/**
+ * Sidebar defaults before bootstrap returns.
+ * Matches public packaging: HR & Payroll + Finance on; add-ons off (no ATS flash).
+ */
+const foundational = foundationalModulesOnly();
+
+export const BOOTSTRAP_PENDING_MODULES: Record<ModuleKey, boolean> = Object.fromEntries(
+  MODULE_KEYS.map((key) => [key, foundational[key] === true]),
+) as Record<ModuleKey, boolean>;
