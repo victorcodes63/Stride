@@ -22,6 +22,12 @@ export async function allocateNextAccountsInvoiceNumber(
   tx: Prisma.TransactionClient,
   organizationId: string,
 ): Promise<number> {
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${organizationId}), ${ACCOUNTS_INVOICE_NUMBER_LOCK})`;
+  // Prisma binds JS numbers as bigint; pg_advisory_xact_lock(int, int) needs integers.
+  await tx.$executeRaw`
+    SELECT pg_advisory_xact_lock(
+      hashtext(${organizationId})::integer,
+      ${ACCOUNTS_INVOICE_NUMBER_LOCK}::integer
+    )
+  `;
   return peekNextAccountsInvoiceNumber(tx, organizationId);
 }

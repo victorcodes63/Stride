@@ -181,7 +181,9 @@ export async function POST(request: NextRequest) {
     try {
       const quote = await ctx.run(async (tx) => {
         // Serialize quote-number assignment per org to avoid duplicate numbers.
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${ctx.organizationId}), 736100);`;
+        await tx.$executeRaw`
+          SELECT pg_advisory_xact_lock(hashtext(${ctx.organizationId})::integer, 736100::integer)
+        `;
         const agg = await tx.salesQuote.aggregate({
           where: { organizationId: ctx.organizationId },
           _max: { quoteNumber: true },
